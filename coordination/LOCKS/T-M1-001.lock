@@ -1,0 +1,7 @@
+task: T-M1-001
+agent: orchestrator (EDA role)
+model: mimo-v2.6-flash-free
+acquired: 2026-11-18T18:50:42+05:30
+files:
+  benchmark/design/sattva_sram/**
+  docs/benchmark/**

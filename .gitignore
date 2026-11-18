@@ -1,0 +1,11 @@
+# External clone (own git history) + its build/run outputs
+benchmark/design/OpenFinRAM/
+# Build / cache
+__pycache__/
+*.pyc
+node_modules/
+build/
+tmp/
+# OS
+Thumbs.db
+.DS_Store
