@@ -5,6 +5,8 @@
 SattvaRoute is a research-grade engineering framework that helps engineers investigate physical-design failures, identify evidence-supported causes, evaluate precise corrective actions, authorize changes, execute isolated recovery attempts, and independently verify outcomes. It does **not** replace a physical-design engineer, autonomously modify production designs, replace EDA tools, or claim signoff.
 
 > Full authoritative narrative: [`docs/product/PRODUCT.md`](docs/product/PRODUCT.md).
+>
+> Live project website & interactive 3D DEF/LEF workbench: [https://rama-l7.github.io/SattvaRoute/](https://rama-l7.github.io/SattvaRoute/) ([`website/`](website/)).
 
 ## Problem
 
@@ -104,6 +106,15 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) + [`AGENTS.md`](AGENTS.md). Documentati
 The original `UNKNOWN` was a harness command-name mismatch: the pinned OpenROAD has no legacy `update_timing`, but embedded OpenSTA supports `::sta::find_timing -full_update`. A capability-probing adapter and versioned `timing_qualification/v1` evidence now bind timing results to the run's recorded fingerprint, tool identity, SDC/Liberty/RC/SPEF/ODB hashes and raw output hash. Tolerances were frozen before the new experiments.
 
 New evidence: `evidence/verification/tq_recovery_comparison.json` reports baseline **PASS**, failure **FAIL**, recovery **PASS**, recovery verdict **PASS**, with numeric timing comparison PASS. The earlier PR #4 comparison (`clean_1ns_recovery.json`, verdict FAIL) is preserved as historical evidence, not rewritten. This remains tool-level qualification: no signoff, no functional correctness, no multi-corner characterized timing.
+
+## Project website
+
+The public architecture showcase and interactive layout inspector is deployed at [https://rama-l7.github.io/SattvaRoute/](https://rama-l7.github.io/SattvaRoute/) from [`website/`](website/) via [`.github/workflows/deploy-website.yml`](.github/workflows/deploy-website.yml).
+
+- **Routes (`HashRouter`):** Overview (`/#/`), Pipeline & 3D Lab (`/#/pipeline`), Evidence & Ledger (`/#/evidence`), Capabilities (`/#/capabilities`), and Docs & Quickstart (`/#/docs`).
+- **3D layout visualizer:** Interactive Three.js WebGL canvas rendered from [`website/src/data/nangateRealDef.json`](website/src/data/nangateRealDef.json) (extracted from Nangate45 `6_final.def` + Tech/Macro LEF: `1,273` DEF instances, `105` West-edge `metal5` I/O pins, `105` macro pins, `209` signal nets / `1,658` routed segments across `metal2`–`metal10`, and `96` PDN special segments).
+- **Stack:** React 19, TypeScript, Vite 6, Tailwind CSS v4, Three.js, and local UI components in [`website/src/components/magicui/`](website/src/components/magicui/).
+- **Local preview & build:** Run `npm install && npm run dev` (or `npm run build` / `npm run preview`) inside [`website/`](website/).
 
 ## License
 
