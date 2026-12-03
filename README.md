@@ -2,11 +2,18 @@
 
 **Evidence-driven physical-design diagnosis and controlled recovery for VLSI implementation workflows.**
 
+[![SattvaRoute interactive website & 3D silicon layout preview](docs/assets/website-preview.png)](https://rama-l7.github.io/SattvaRoute/)
+
+> **Status & honest scope:** Research-grade framework validated on a single pinned OpenROAD workflow (`nangate_macro_control`, ORFS `25b6429c`, `1.0 ns` SDC); `100/100` targeted qualification tests pass (`4` offline suite failures / `25` errors from missing external EDA fixtures). Tool-level qualification only — no autonomous edits, live-AI recovery, MCMM, or foundry signoff.
+>
+> **Quick Start (CLI & Website):**
+> 1. Offline suite: `python3 -m unittest discover -s tests -p 'test_*.py'`
+> 2. Preflight & manifest check: `python3 scripts/setup_preflight.py --mirror "$SATTVA_MIRROR" && python3 scripts/manifest.py --check --profile nangate_macro_control --mirror "$SATTVA_MIRROR"`
+> 3. Interactive UI & 3D DEF/LEF viewer: visit **[https://rama-l7.github.io/SattvaRoute/](https://rama-l7.github.io/SattvaRoute/)** or run `cd website && npm install && npm run dev`
+
 SattvaRoute is a research-grade engineering framework that helps engineers investigate physical-design failures, identify evidence-supported causes, evaluate precise corrective actions, authorize changes, execute isolated recovery attempts, and independently verify outcomes. It does **not** replace a physical-design engineer, autonomously modify production designs, replace EDA tools, or claim signoff.
 
 > Full authoritative narrative: [`docs/product/PRODUCT.md`](docs/product/PRODUCT.md).
->
-> Live project website & interactive 3D DEF/LEF workbench: [https://rama-l7.github.io/SattvaRoute/](https://rama-l7.github.io/SattvaRoute/) ([`website/`](website/)).
 
 ## Problem
 

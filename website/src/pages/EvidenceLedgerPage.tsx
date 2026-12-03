@@ -6,11 +6,14 @@ import {
 } from '../data/sattvaData';
 import { StatusBadge } from '../components/StatusBadge';
 import { MagicCard } from '../components/magicui/MagicCard';
+import { EvidenceCharts } from '../components/EvidenceCharts';
 
 export function EvidenceLedgerPage() {
   const [selectedCaseId, setSelectedCaseId] = useState(VERIFICATION_CASES[0].id);
   const [selectedLogId, setSelectedLogId] = useState(RAW_LOG_EXCERPTS[0].id);
+  const [showChecksTable, setShowChecksTable] = useState(false);
   const [showVerdictChecks, setShowVerdictChecks] = useState(false);
+  const [showLogsDrawer, setShowLogsDrawer] = useState(false);
 
   const activeCase =
     VERIFICATION_CASES.find((c) => c.id === selectedCaseId) ??
@@ -79,6 +82,9 @@ export function EvidenceLedgerPage() {
         })}
       </div>
 
+      {/* Visual Metric Charts */}
+      <EvidenceCharts isPassCase={activeCase.verdictOverall === 'PASS'} />
+
       {/* Compact Run Scorecards + Check Matrix */}
       <div className="cad-frame overflow-hidden">
         <div
@@ -121,54 +127,82 @@ export function EvidenceLedgerPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr
-                className="border-b font-mono text-[11px]"
-                style={{
-                  borderColor: 'var(--border-hairline)',
-                  backgroundColor: 'var(--bg-inset)',
-                  color: 'var(--ink-muted)',
-                }}
-              >
-                <th className="py-3 px-4">Check</th>
-                <th className="py-3 px-3">Baseline</th>
-                <th className="py-3 px-3">Failure</th>
-                <th className="py-3 px-3">Recovery</th>
-                <th className="py-3 px-4">Observed detail</th>
-              </tr>
-            </thead>
-            <tbody>
-              {activeCase.checks.map((row) => (
-                <tr
-                  key={row.name}
-                  className="border-b last:border-b-0"
-                  style={{ borderColor: 'var(--border-hairline)' }}
-                >
-                  <td className="py-3 px-4 font-mono font-medium">
-                    {row.name}
-                  </td>
-                  <td className="py-3 px-3">
-                    <StatusBadge status={row.baseline} compact />
-                  </td>
-                  <td className="py-3 px-3">
-                    <StatusBadge status={row.failure} compact />
-                  </td>
-                  <td className="py-3 px-3">
-                    <StatusBadge status={row.recovery} compact />
-                  </td>
-                  <td
-                    className="py-3 px-4 font-mono text-[11px]"
-                    style={{ color: 'var(--ink-secondary)' }}
-                  >
-                    {row.detail}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div
+          className="px-5 py-3.5 border-b"
+          style={{
+            borderColor: 'var(--border-hairline)',
+            backgroundColor: 'var(--bg-surface)',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setShowChecksTable((p) => !p)}
+            className="inline-flex items-center gap-1.5 font-mono text-xs cursor-pointer hover:underline"
+            style={{ color: 'var(--accent-copper)' }}
+          >
+            <span>
+              {showChecksTable
+                ? 'Hide per-check matrix table'
+                : `Inspect per-check matrix table (${activeCase.checks.length} checks)`}
+            </span>
+            {showChecksTable ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+          </button>
         </div>
+
+        {showChecksTable && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr
+                  className="border-b font-mono text-[11px]"
+                  style={{
+                    borderColor: 'var(--border-hairline)',
+                    backgroundColor: 'var(--bg-inset)',
+                    color: 'var(--ink-muted)',
+                  }}
+                >
+                  <th className="py-3 px-4">Check</th>
+                  <th className="py-3 px-3">Baseline</th>
+                  <th className="py-3 px-3">Failure</th>
+                  <th className="py-3 px-3">Recovery</th>
+                  <th className="py-3 px-4">Observed detail</th>
+                </tr>
+              </thead>
+              <tbody>
+                {activeCase.checks.map((row) => (
+                  <tr
+                    key={row.name}
+                    className="border-b last:border-b-0"
+                    style={{ borderColor: 'var(--border-hairline)' }}
+                  >
+                    <td className="py-3 px-4 font-mono font-medium">
+                      {row.name}
+                    </td>
+                    <td className="py-3 px-3">
+                      <StatusBadge status={row.baseline} compact />
+                    </td>
+                    <td className="py-3 px-3">
+                      <StatusBadge status={row.failure} compact />
+                    </td>
+                    <td className="py-3 px-3">
+                      <StatusBadge status={row.recovery} compact />
+                    </td>
+                    <td
+                      className="py-3 px-4 font-mono text-[11px]"
+                      style={{ color: 'var(--ink-secondary)' }}
+                    >
+                      {row.detail}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         <div
           className="px-5 py-3.5 border-t"
@@ -225,60 +259,80 @@ export function EvidenceLedgerPage() {
         </div>
       </div>
 
-      {/* Preserved Log Excerpts */}
-      <section className="space-y-4">
-        <h2 className="font-display font-bold text-xl">
-          Preserved Failure Excerpts
-        </h2>
+      {/* Preserved Log Excerpts (Toggleable Drawer) */}
+      <section className="cad-frame p-5 space-y-4">
+        <button
+          type="button"
+          onClick={() => setShowLogsDrawer((p) => !p)}
+          className="w-full flex items-center justify-between gap-2 cursor-pointer text-left"
+        >
+          <div>
+            <h2 className="font-display font-bold text-lg">
+              Preserved Raw Failure &amp; Live-AI Excerpts ({RAW_LOG_EXCERPTS.length})
+            </h2>
+            <p className="font-mono text-[11px] mt-0.5" style={{ color: 'var(--ink-muted)' }}>
+              Immutable DRT-0305, DRT-0073, and T1-LIVE-R2 REJECTED logs
+            </p>
+          </div>
+          {showLogsDrawer ? (
+            <ChevronUp className="w-4 h-4 shrink-0" />
+          ) : (
+            <ChevronDown className="w-4 h-4 shrink-0" />
+          )}
+        </button>
 
-        <div className="flex flex-wrap gap-2">
-          {RAW_LOG_EXCERPTS.map((log) => {
-            const active = log.id === selectedLogId;
-            return (
-              <button
-                key={log.id}
-                type="button"
-                onClick={() => setSelectedLogId(log.id)}
-                className="px-3 py-1.5 text-xs font-mono rounded-[8px] border cursor-pointer flex items-center gap-2 transition-colors"
+        {showLogsDrawer && (
+          <div className="space-y-4 pt-2 border-t" style={{ borderColor: 'var(--border-hairline)' }}>
+            <div className="flex flex-wrap gap-2">
+              {RAW_LOG_EXCERPTS.map((log) => {
+                const active = log.id === selectedLogId;
+                return (
+                  <button
+                    key={log.id}
+                    type="button"
+                    onClick={() => setSelectedLogId(log.id)}
+                    className="px-3 py-1.5 text-xs font-mono rounded-[8px] border cursor-pointer flex items-center gap-2 transition-colors"
+                    style={{
+                      borderColor: active
+                        ? 'var(--accent-copper)'
+                        : 'var(--border-hairline)',
+                      backgroundColor: active
+                        ? 'var(--bg-elevated)'
+                        : 'var(--bg-surface)',
+                    }}
+                  >
+                    <span>{log.title}</span>
+                    <StatusBadge status={log.status} compact />
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="cad-frame overflow-hidden">
+              <div
+                className="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]"
                 style={{
-                  borderColor: active
-                    ? 'var(--accent-copper)'
-                    : 'var(--border-hairline)',
-                  backgroundColor: active
-                    ? 'var(--bg-elevated)'
-                    : 'var(--bg-surface)',
+                  borderColor: 'var(--border-hairline)',
+                  backgroundColor: 'var(--bg-elevated)',
                 }}
               >
-                <span>{log.title}</span>
-                <StatusBadge status={log.status} compact />
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="cad-frame overflow-hidden">
-          <div
-            className="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]"
-            style={{
-              borderColor: 'var(--border-hairline)',
-              backgroundColor: 'var(--bg-elevated)',
-            }}
-          >
-            <span>{activeLog.source}</span>
-            <span style={{ color: 'var(--ink-muted)' }}>
-              {activeLog.runId}
-            </span>
+                <span>{activeLog.source}</span>
+                <span style={{ color: 'var(--ink-muted)' }}>
+                  {activeLog.runId}
+                </span>
+              </div>
+              <pre
+                className="p-4 text-xs font-mono leading-relaxed overflow-x-auto m-0"
+                style={{
+                  backgroundColor: 'var(--bg-code)',
+                  color: 'var(--ink-code)',
+                }}
+              >
+                {activeLog.lines}
+              </pre>
+            </div>
           </div>
-          <pre
-            className="p-4 text-xs font-mono leading-relaxed overflow-x-auto m-0"
-            style={{
-              backgroundColor: 'var(--bg-code)',
-              color: 'var(--ink-code)',
-            }}
-          >
-            {activeLog.lines}
-          </pre>
-        </div>
+        )}
       </section>
     </div>
   );
