@@ -1,0 +1,12 @@
+# SattvaRoute
+
+> Evidence-driven AI-assisted physical design orchestration, failure diagnosis, and approval-gated recovery for OpenROAD/ORFS.
+
+- **Repository:** https://github.com/RAMA-L7/SattvaRoute
+- **Website:** https://rama-l7.github.io/SattvaRoute/
+- **Author Portfolio:** https://rama-l7.github.io/portfolio/
+
+## Overview
+
+- Automated failure diagnosis and controlled recovery for OpenROAD / OpenROAD-flow-scripts (ORFS) runs.
+- Artifact-hash binding, explicit human approval gates, isolated reruns, atomic rollback on regression, OpenSTA verification, and interactive 3D DEF/LEF visualization.
