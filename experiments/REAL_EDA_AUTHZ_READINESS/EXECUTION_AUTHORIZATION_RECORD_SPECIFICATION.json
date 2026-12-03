@@ -1,0 +1,87 @@
+{
+  "schema": "real-eda-execution-authorization-record/v1-specification",
+  "milestone": "T-REAL-EDA-AUTHZ-READINESS-001",
+  "not_filled": true,
+  "not_executed": true,
+  "current_authorization": false,
+  "owner_authorization_status": "OWNER_AUTHORIZATION_NOT_GRANTED",
+  "execution_status": "EXECUTION_NOT_AUTHORIZED",
+  "technical_readiness": "CONDITIONAL PASS; not execution authorization; not PASS",
+  "numeric_timing_comparison": "NOT_EVALUATED",
+  "no_generated_signatures": true,
+  "no_owner_attestation": true,
+  "no_evaluation_m1": true,
+  "no_production_changes": true,
+  "no_real_recovery": true,
+  "states": {
+    "preparation": "CONDITIONAL PASS technical readiness only; no owner authorization; no execution",
+    "owner_authorization": "requires authentic responsible owner/user, no fabricated signature; independent reviewer confirmation; not implied by CONDITIONAL PASS",
+    "execution": "separate explicit single-use real-EDA execution authorization; not granted; revocable; expires"
+  },
+  "required_fields": {
+    "authorization_id": {"type": "string", "format": "unique non-M1; no real ID generated", "unique": true},
+    "authorization_version": "string",
+    "created_at_utc": "RFC3339",
+    "expires_at_utc": "RFC3339; invalid after expiration",
+    "revocation": {"revocable": true, "revoked": false, "revocation_epoch": "integer", "stop_condition": "any revocation immediate stop; no retry"},
+    "authentic_owner_authorization": {
+      "owner_identity": "authentic responsible owner/user; not fabricated",
+      "owner_role": "string",
+      "exact_scope_confirmation": "string",
+      "authentication_evidence": "external secure authentic owner attestation/signature reference; no generated signature",
+      "signature_or_attestation": "not generated; no `state/approval*` modification; separate governance; `OWNER_REGISTRY`/`PENDING_OWNER_SIGNATURE` not execution auth; no M1",
+      "timestamp_utc": "RFC3339",
+      "non_m1_acknowledgement": true,
+      "no_production_acknowledgement": true,
+      "no_recovery_acknowledgement": true
+    },
+    "independent_reviewer_confirmation": {
+      "reviewer": "fresh independent read-only reviewer; not author/corrector; no trust creator summary",
+      "verdict": "PASS required for separate execution readiness; CONDITIONAL PASS not execution; no `UNKNOWN→PASS`; no `NOT_EVALUATED→PASS`",
+      "evidence": "artifact paths + independently recomputed SHA-256; no source mutation; no EDA during review",
+      "reviewed_artifacts_sha256": "object mapping artifact path→SHA-256; raw + spec + checklist + plan + risk + toolchain + containment",
+      "confirmed_at_utc": "RFC3339",
+      "no_owner_substitution": true
+    },
+    "repository": {
+      "root": "D:\\SattvaRoute_publish",
+      "no_m1_paths": ["experiments/EVAL-M1", "T-EVAL-M1", "EVAL-M1-*"],
+      "no_production": true,
+      "no_approval_state": ["state/approval*", "state/approval_policy.json", "state/approval_ledger.jsonl"]
+    },
+    "branch": {"name": "actual branch; no inference", "dirty_state": "must be recorded; no cleanup", "no_git_mutation": true},
+    "commit_identity": {"commit_sha256_or_git_sha1": "actual repository HEAD; exact commit; no inference", "working_tree_fingerprint_sha256": "SHA-256 of tracked+untracked relevant inputs and generated manifest; preserve preexisting dirty work", "dirty_untracked_preserved": true},
+    "selected_pilot_design": {
+      "name": "gcd", "top": "gcd", "platform": "nangate45", "orfs_path": "D:\\tools\\OpenROAD-flow-scripts\\flow\\designs\\nangate45\\gcd",
+      "rtl": "D:\\tools\\OpenROAD-flow-scripts\\flow\\designs\\src\\gcd\\gcd.v", "sdc": "constraint.sdc", "not_m1": true, "no_external_macro": true, "no_production": true,
+      "no_synthetic_m1_mixing": true, "no_modifications": true
+    },
+    "exact_toolchain_identity": {
+      "orfs_revision": "25b6429c1644a8682852646bebf19ff164402c76", "orfs_dirty_state": "record; no cleanup",
+      "openroad_path": "D:\\tools\\openroad\\bin\\openroad", "openroad_version": "bazel-nostamp", "openroad_sha256": "C1B90E0AF69BC9779CDE8FD1579A92A10738DDEBB9EA16E459F280556C349EE9",
+      "opensta_mode": "embedded OpenROAD STA", "opensta_revision": "7a034b56... installed standalone verified; recorded ORFS runtime revision UNKNOWN unless live evidence; standalone D:\\tools\\opensta not ORFS proof",
+      "standalone_opensta_version": "3.1.0", "standalone_opensta_exe_sha256": "EA4DD5F16ADC60F12703D3BB06DC76DF8E8AD933F4471C35AB1783EBC8D75E43", "standalone_not_orfs": true,
+      "openroad_embedded_opensta_revision": "F8E13CBF12D02A07A2D1EC4A64F3E6985B747EAB for separate D:\\tools\\openroad src/sta; not assumed ORFS embedded revision",
+      "yosys_path": "actual", "yosys_version": "actual; recorded 0.33 separate from OSS CAD Suite 20260928; no `PASS`", "yosys_sha256": "actual", "abc_sha256": "actual", "klayout": "not required initial; no DRC/LVS in pilot; no claim",
+      "nangate45": "D:\\tools\\OpenROAD-flow-scripts\\flow\\platforms\\nangate45", "pdk_version": "actual; no foundry claim", "liberty": "NangateOpenCellLibrary_typical.lib", "lef": "tech + macro", "gds": "actual", "cdl": "actual; no LVS claim",
+      "setRC": "actual", "rcx_rules": "actual", "sdc": "actual", "pdn": "gcd grid", "pvt": "typical recorded; no multi-corner", "hash_manifest_sha256": "actual SHA-256", "no_invented_versions": true
+    },
+    "permitted_execution_stages": ["check-yosys", "check-openroad", "synth", "floorplan", "place", "cts", "route", "finish", "read-only `scripts/audit_timing.tcl`", "`timing_audit`, `timing_qualification`, `verify_run`, `diagnosis_agent`, `manifest`, independent verification; no KLayout DRC/LVS; no recovery"],
+    "stage_semantics": "nine-stage pilot; eight ORFS stages + evidence/independent review; read-only timing audit not an additional ORFS stage; recovery disabled",
+    "permitted_input_paths": ["read-only exact `gcd`, `nangate45`, ORFS, PDK, Liberty/LEF/GDS/CDL/setRC/rcx, no symlink/junction escape", "all actual files hash-bound"],
+    "permitted_output_paths": {"single_fresh_directory": "D:\\SattvaRoute_publish\\experiments\\REAL_EDA_AUTHZ_READINESS\\AUTHORIZED_RUNS\\<unique-run-id>", "allowed": ["work", "evidence", "reports", "logs", "objects", "raw", "scratch", "tmp", "artifacts"], "only_output_root": true, "no_production": true, "no_M1": true, "no_approval_state": true},
+    "maximum_run_count": {"value": 1, "no_retry_without_new_authorization": true, "no_resume_initial": true, "no_recovery": true},
+    "resource_limits": {
+      "max_wall_time_seconds_per_run": "required positive finite; no default infinity", "max_stage_timeout_seconds": "required positive finite; `SATTVA_JOB_TIMEOUT_SECS`, `timeout --kill-after`", "max_total_cpu_seconds": "required", "max_cpu_cores": "required", "max_memory_bytes_per_process": "required", "max_memory_bytes_total": "required", "max_disk_bytes_output": "required", "max_output_bytes_per_file": "required", "max_output_files": "required", "max_processes": "required", "max_open_files": "required", "max_stdout_stderr_bytes": "required", "network_bytes": 0, "OMP_NUM_THREADS": "fixed", "threads": "fixed", "no_swap_or_cgroup_verified_claim": true
+    },
+    "timeout_and_stop_conditions": ["preflight any failure stop no stage", "any stage rc nonzero stop", "timeout stop + kill process tree; no silent PASS", "disk/memory/CPU/output/process/network cap stop", "symlink/junction/path escape stop", "source/PDK/tool hash mismatch stop", "unexpected M1/production/approval/recovery output stop", "contradictory/missing/truncated/malformed/stale raw evidence not PASS; no `UNKNOWN→PASS`; no `NOT_EVALUATED→PASS`", "operator stop; no retry without new authorization", "no `numeric_timing_comparison=PASS`", "no `timing_update→timing_qualification=PASS`", "no `timing_qualification→numeric`", "no `overall→PASS` production", "no `CONDITIONAL PASS→PASS`"],
+    "evidence_retention_requirements": ["preserve originals; no raw replacement; no provenance rewriting", "fresh raw stdout/stderr + stage logs + `stages.tsv` + `jobs.jsonl` + `run.json` + preflight/postflight + cancellation + rc + timeouts", "raw reports + artifacts + `artifact_sha256.txt` + `manifest` + tool/input/config/PDN/SDC/Liberty/LEF/GDS/CDL/RC/SPEF hashes", "raw timing output + `raw_output_sha256` + `timing_audit/v2` + `timing_qualification/v1` + `opensta_revision=UNKNOWN` if unknown", "no deletion; read-only independent recompute; cross-run isolation; no fabricated results; `numeric_timing_comparison=NOT_EVALUATED`", "no production `PASS`, no `timing_qualification=PASS` without full separate binding; `timing_update=PASS` not `timing_qualification=PASS`; no `numeric_timing_comparison=PASS`"],
+    "rollback_and_failure_handling": ["no destructive cleanup; no `rm`, `git reset`, `git checkout`, `git clean`, `git stash`", "preserve partial outputs + raw + source snapshot; no source/production/PDK/tool/M1 modifications", "no recovery/apply/approval in initial pilot; failure `FAIL`/`UNKNOWN`/`NOT_EVALUATED`, not `PASS`; `approved_change_reached=UNKNOWN`", "stop + kill process tree + preserve; operator resolution; no implicit retry; no `approval_apply`; no `verify_recovery=PASS`", "no `UNKNOWN→PASS`, no `NOT_EVALUATED→PASS`, no `timing_update→timing_qualification=PASS`, no `timing_qualification→numeric`, no `numeric_timing_comparison=PASS`"],
+    "explicitly_prohibited_actions": ["no EDA in preparation; any EDA requires separate explicit owner authorization", "no real recovery", "no `apply`, `approval`, `approval_apply`, `approved_change_reached=PASS`, `verify_recovery=PASS`; no `approval_ledger`, `state/approval*`", "no production RTL/netlist/SDC/LEF/Liberty/PVT/flow/benchmark/config changes; no global tool/PDK installation/modification; no network", "no Evaluation M1; no `experiments/EVAL-M1`, `T-EVAL-M1`, `EVAL-M1-*`, `EVALUATION_M1_SEALED.md`; no `m1_executed`; no ground truth/scoring/sealing/freeze/owner/signature/attestation/activation; no `CONDITIONAL_GO→PASS`; no `PENDING_OWNER_SIGNATURE` execution", "no fabricated owner signature/attestation; no fake authorization; no `PASS`/`CONDITIONAL PASS` promotion; no `UNKNOWN→PASS`; no `NOT_EVALUATED→PASS`; no `numeric_timing_comparison=PASS`; no `timing_update→timing_qualification=PASS`; no `timing_qualification→numeric`; no `overall→PASS` production; no `CONDITIONAL PASS→PASS`", "no `UNKNOWN_LIB_CELL`, no `PIN_ACCESS`, no `DRT-0073`, no `DRT-0305`, no `MISSING_*`, no `UNKNOWN`, no `UNSUPPORTED` `PASS`", "no destructive cleanup; no `git` mutation; no commit/push/PR/merge/tag/publication", "no hidden thinking; no actions behind backs"],
+    "authentic_owner_authorization_requirements": "separate authentic owner/user; no generated signature; exact scope + toolchain + stages + paths + run count + resources + timeouts + evidence + rollback + prohibitions + expiry + revocation; no CONDITIONAL PASS inference; no real owner in this package",
+    "independent_reviewer_confirmation_requirements": "fresh independent read-only; no author self-verification; no creator trust; strict evidence; no source changes; no EDA; `PASS`,`FAIL`,`PARTIAL`,`UNVERIFIED`,`BLOCKED`,`STALE`; no numeric promotion; `numeric_timing_comparison=NOT_EVALUATED`",
+    "expiration": {"expires_at_utc": "required", "no_use_after_expiration": true, "revalidate_toolchain_hashes_at_execution": true, "revalidate_source_snapshot_at_execution": true},
+    "revocation_conditions": ["owner revokes", "scope/toolchain/source/input hash changes", "output/M1/production/approval/unknown violation", "resource/timeout/sandbox unavailable", "independent review no longer PASS", "authorization_id already consumed", "any unknown provenance", "expiration"]
+  },
+  "current_package": {"filled_authorization_record": false, "owner_authorization": false, "real_execution_authorization": false, "owner_signature": false, "owner_attestation": false, "m1": false, "production": false, "recovery": false, "numeric_timing_comparison": "NOT_EVALUATED"}
+}

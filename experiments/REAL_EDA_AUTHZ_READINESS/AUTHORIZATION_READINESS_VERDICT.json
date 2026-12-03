@@ -1,0 +1,42 @@
+{
+  "schema": "controlled-real-eda-authorization-readiness-verdict/v1",
+  "milestone": "T-REAL_EDA_AUTHZ_READINESS_001",
+  "verdict": "PARTIAL",
+  "not_verdict": ["PASS", "FAIL", "UNKNOWN", "NOT_EVALUATED", "UNSUPPORTED", "CONDITIONAL PASS", "timing_update", "timing_qualification", "overall", "numeric_timing_comparison", "approved_change_reached", "approval", "apply"],
+  "technical_readiness": "CONDITIONAL PASS",
+  "technical_readiness_not": "PASS",
+  "owner_authorization_status": "OWNER_AUTHORIZATION_PENDING_FRESH",
+  "real_eda_execution_status": "EXECUTION_NOT_AUTHORIZED",
+  "independent_review_status": "REMEDIATED",
+  "offline": true,
+  "no_eda": true,
+  "no_real_execution": true,
+  "no_real_execution_authorization": true,
+  "no_real_recovery": true,
+  "no_evaluation_m1": true,
+  "no_production_changes": true,
+  "no_approval": true,
+  "no_apply": true,
+  "no_approval_apply": true,
+  "no_novel_containment_claim": true,
+  "no_full_sandbox_claim": true,
+  "numeric_timing_comparison": "NOT_EVALUATED",
+  "no_numeric_timing_comparison_pass": true,
+  "no_timing_update_to_timing_qualification_pass": true,
+  "no_timing_qualification_to_numeric_timing_comparison_pass": true,
+  "no_unknown_to_pass": true,
+  "no_not_evaluated_to_pass": true,
+  "no_conditional_pass_to_pass": true,
+  "remediation_findings_addressed": ["F-001", "F-002", "F-003", "F-004", "F-006", "F-010"],
+  "open_items": [
+    "fresh independent reviewer PASS on final authorization package (PENDING)",
+    "separate owner real-execution authorization (currently PENDING; no signatures/attestations generated)",
+    "toolchain/containment controls verification before any real run",
+    "resource limits freeze and policy allowed_roots update before any real run"
+  ],
+  "three_states": {
+    "technical_readiness": "CONDITIONAL PASS (authorization package completeness; not PASS; no execution authorization)",
+    "owner_authorization_status": "OWNER_AUTHORIZATION_PENDING_FRESH",
+    "real_eda_execution_status": "EXECUTION_NOT_AUTHORIZED; EXECUTION_NOT_RUN"
+  }
+}

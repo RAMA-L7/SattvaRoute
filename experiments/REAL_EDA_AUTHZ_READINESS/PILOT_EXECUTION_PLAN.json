@@ -1,0 +1,464 @@
+{
+  "schema": "controlled-real-eda-pilot-execution-plan/v1",
+  "milestone": "T-REAL-EDA-AUTHZ-READINESS-001",
+  "preparation_only": true,
+  "offline": true,
+  "no_eda": true,
+  "no_real_execution": true,
+  "no_real_execution_authorization": true,
+  "no_real_recovery": true,
+  "no_execution_authorization_granted": true,
+  "no_evaluation_m1": true,
+  "no_production_changes": true,
+  "no_approval": true,
+  "no_apply": true,
+  "no_approval_apply": true,
+  "no_numeric_timing_comparison_pass": true,
+  "numeric_timing_comparison": "NOT_EVALUATED",
+  "no_unknown_to_pass": true,
+  "no_not_evaluated_to_pass": true,
+  "no_conditional_pass_to_pass": true,
+  "technical_readiness": "CONDITIONAL PASS",
+  "not_verdict": ["PASS", "FAIL", "UNKNOWN", "NOT_EVALUATED", "UNSUPPORTED", "CONDITIONAL PASS", "timing_update", "timing_qualification", "overall", "numeric_timing_comparison", "approved_change_reached", "approval", "apply"],
+  "selected_design": {
+    "name": "gcd",
+    "top": "gcd",
+    "platform": "nangate45",
+    "rtl": "D:/tools/OpenROAD-flow-scripts/flow/designs/src/gcd/gcd.v",
+    "sdc": "constraint.sdc",
+    "source_kind": "genuine upstream ORFS source",
+    "no_external_macro": true,
+    "no_m1": true,
+    "no_production": true,
+    "no_modifications": true
+  },
+  "toolchain": {
+    "orfs_revision": "25b6429c1644a8682852646bebf19ff164402c76",
+    "orfs_dirty_state": "recorded read-only; no cleanup",
+    "openroad_path": "D:/tools/openroad/bin/openroad",
+    "openroad_version": "bazel-nostamp",
+    "openroad_sha256": "C1B90E0AF69BC9779CDE8FD1579A92A10738DDEBB9EA16E459F280556C349EE9",
+    "opensta_mode": "embedded OpenROAD STA (ORFS)",
+    "standalone_opensta_version": "3.1.0",
+    "standalone_opensta_exe_sha256": "EA4DD5F16ADC60F12703D3BB06DC76DF8E8AD933F4471C35AB1783EBC8D75E43",
+    "openroad_embedded_opensta_revision": "F8E13CBF12D02A07A2D1EC4A64F3E6985B747EAB",
+    "opensta_revision": "UNKNOWN",
+    "yosys_version": "UNKNOWN",
+    "nangate45_pdk_version": "UNKNOWN",
+    "no_invented_versions": true
+  },
+  "stages": [
+    {
+      "id": "ST-001",
+      "stage": "input_validation",
+      "kind": "validation",
+      "recovery_allowed": false,
+      "expected_outputs": [
+        "DESIGN_INVENTORY.json entries present and existing",
+        "TOOLCHAIN_INVENTORY.json tool/PDK entries present and existing",
+        "gcd source/PDK/SDC/PDN/Liberty/LEF/GDS/CDL/RC hashes recorded",
+        "preflight evidence inputs"
+      ],
+      "success_criteria": [
+        "all required design and toolchain artifacts exist",
+        "no missing required input",
+        "no source/PDK/SDC/PDN/Liberty/LEF/GDS hash mismatch against inventory",
+        "no UNKNOWN_LIB_CELL class input",
+        "no M1 / production / synthetic mixing"
+      ],
+      "stop_conditions": [
+        "any required input missing",
+        "any required hash mismatch",
+        "any M1 / production / synthetic mixing detected",
+        "any UNKNOWN_LIB_CELL / MISSING_* class finding that blocks synthesis"
+      ],
+      "evidence_requirements": [
+        "DESIGN_INVENTORY.json",
+        "TOOLCHAIN_INVENTORY.json",
+        "preflight checks TSV",
+        "preflight evidence"
+      ]
+    },
+    {
+      "id": "ST-002",
+      "stage": "check_yosys",
+      "kind": "tool_check",
+      "recovery_allowed": false,
+      "expected_outputs": [
+        "check-yosys stage log",
+        "Yosys canonicalize/check outputs",
+        "check rc=0 and Yosys check 0 problems"
+      ],
+      "success_criteria": [
+        "check-yosys stage rc=0",
+        "Yosys check reports 0 problems",
+        "no UNKNOWN_LIB_CELL",
+        "no unknown cell in gcd synthesis path"
+      ],
+      "stop_conditions": [
+        "check-yosys rc!=0",
+        "Yosys check reports problems",
+        "unknown library cell detected"
+      ],
+      "evidence_requirements": [
+        "stage_check-yosys.log",
+        "raw Yosys stdout/stderr",
+        "artifact_sha256.txt",
+        "stages.tsv",
+        "run.json"
+      ]
+    },
+    {
+      "id": "ST-003",
+      "stage": "check_openroad",
+      "kind": "tool_check",
+      "recovery_allowed": false,
+      "expected_outputs": [
+        "check-openroad stage log",
+        "OpenROAD tool version probe output"
+      ],
+      "success_criteria": [
+        "check-openroad stage rc=0",
+        "OpenROAD executable executable and version probe ok"
+      ],
+      "stop_conditions": [
+        "check-openroad rc!=0",
+        "OpenROAD executable missing/not executable"
+      ],
+      "evidence_requirements": [
+        "stage_check-openroad.log",
+        "raw OpenROAD stdout/stderr",
+        "artifact_sha256.txt"
+      ]
+    },
+    {
+      "id": "ST-004",
+      "stage": "synth",
+      "kind": "synthesis",
+      "recovery_allowed": false,
+      "expected_outputs": [
+        "1_1_yosys_canonicalize.log",
+        "1_2_yosys.log",
+        "1_2_yosys.v",
+        "1_synth.odb",
+        "1_synth.sdc",
+        "1_synth.rpt",
+        "gcd netlist",
+        "Liberty/LEF/PDN hashes"
+      ],
+      "success_criteria": [
+        "synth stage rc=0",
+        "1_2_yosys.v fresh and non-empty",
+        "1_synth.odb non-empty/fresh",
+        "Yosys check 0 problems",
+        "no UNKNOWN_LIB_CELL",
+        "no MISSING_MACRO_* for gcd"
+      ],
+      "stop_conditions": [
+        "synth rc!=0",
+        "Yosys check problems",
+        "missing or malformed intermediate artifacts",
+        "unknown library cell"
+      ],
+      "evidence_requirements": [
+        "stage_synth.log",
+        "raw Yosys stdout/stderr",
+        "artifact_sha256.txt",
+        "manifest artifact hashes",
+        "independent synthesis re-check later"
+      ]
+    },
+    {
+      "id": "ST-005",
+      "stage": "floorplan",
+      "kind": "floorplanning",
+      "recovery_allowed": false,
+      "expected_outputs": [
+        "2_floorplan.odb",
+        "floorplan stage log"
+      ],
+      "success_criteria": [
+        "floorplan rc=0",
+        "2_floorplan.odb produced",
+        "verify_run.check_execution consistent"
+      ],
+      "stop_conditions": [
+        "floorplan rc!=0",
+        "missing 2_floorplan.odb"
+      ],
+      "evidence_requirements": [
+        "stage_floorplan.log",
+        "raw stdout/stderr",
+        "artifact_sha256.txt"
+      ]
+    },
+    {
+      "id": "ST-006",
+      "stage": "place",
+      "kind": "placement",
+      "recovery_allowed": false,
+      "expected_outputs": [
+        "3_place.odb",
+        "place stage log"
+      ],
+      "success_criteria": [
+        "place rc=0",
+        "3_place.odb produced"
+      ],
+      "stop_conditions": [
+        "place rc!=0",
+        "missing 3_place.odb"
+      ],
+      "evidence_requirements": [
+        "stage_place.log",
+        "raw stdout/stderr",
+        "artifact_sha256.txt"
+      ]
+    },
+    {
+      "id": "ST-007",
+      "stage": "cts",
+      "kind": "cts",
+      "recovery_allowed": false,
+      "expected_outputs": [
+        "4_cts.odb",
+        "cts stage log"
+      ],
+      "success_criteria": [
+        "cts rc=0",
+        "4_cts.odb produced"
+      ],
+      "stop_conditions": [
+        "cts rc!=0",
+        "missing 4_cts.odb"
+      ],
+      "evidence_requirements": [
+        "stage_cts.log",
+        "raw stdout/stderr",
+        "artifact_sha256.txt"
+      ]
+    },
+    {
+      "id": "ST-008",
+      "stage": "route",
+      "kind": "routing",
+      "recovery_allowed": false,
+      "expected_outputs": [
+        "5_1_grt.log",
+        "5_2_route.log",
+        "5_global_route.rpt",
+        "5_route_drc.rpt",
+        "5_route.odb"
+      ],
+      "success_criteria": [
+        "route rc=0",
+        "DRT-0199 last check rc=0",
+        "final DRC contradictory check resolved (final DRC check rc)",
+        "route completion marker",
+        "no DRT-0073 / DRT-0305"
+      ],
+      "stop_conditions": [
+        "route rc!=0",
+        "DRT-0199 rc!=0",
+        "final DRC rc!=0 (contradiction)",
+        "missing route reports"
+      ],
+      "evidence_requirements": [
+        "stage_route.log",
+        "5_route_drc.rpt",
+        "5_global_route.rpt",
+        "raw stdout/stderr",
+        "artifact_sha256.txt"
+      ]
+    },
+    {
+      "id": "ST-009",
+      "stage": "finish_and_timing",
+      "kind": "finish_plus_timing_audit",
+      "recovery_allowed": false,
+      "expected_outputs": [
+        "6_final.odb",
+        "6_final.sdc",
+        "6_final.spef",
+        "6_final.def",
+        "6_final.gds",
+        "6_final.v",
+        "6_finish.rpt",
+        "clock_period.txt",
+        "setup",
+        "hold",
+        "wns",
+        "tns",
+        "worst",
+        "period",
+        "SPEF",
+        "RCX",
+        "raw timing output",
+        "timing_audit/v2",
+        "raw_output",
+        "raw_output_sha256",
+        "capability",
+        "binding"
+      ],
+      "success_criteria": [
+        "finish rc=0",
+        "6_final endpoint artifacts present",
+        "read-only audit_timing.tcl with exact ::sta::find_timing -full_update runs",
+        "timing_update state AVAILABLE rc=0 TIMING_UPDATE",
+        "no unsupported timing update path",
+        "no update_timing",
+        "timing_qualification NOT evaluated in pilot",
+        "numeric_timing_comparison NOT_EVALUATED"
+      ],
+      "stop_conditions": [
+        "finish rc!=0",
+        "capability unavailable/unsupported",
+        "timing update rc!=0 or TIMING_UPDATE not reached",
+        "malformed raw timing output",
+        "numeric timing comparison attempted"
+      ],
+      "evidence_requirements": [
+        "stage_finish.log",
+        "6_finish.rpt",
+        "raw stdout/stderr",
+        "raw timing output",
+        "raw_output_sha256",
+        "timing_audit output",
+        "timing_qualification status",
+        "artifact_sha256.txt"
+      ]
+    },
+    {
+      "id": "ST-010",
+      "stage": "evidence_verification",
+      "kind": "evidence_validation",
+      "recovery_allowed": false,
+      "expected_outputs": [
+        "timing_audit parse result",
+        "timing_qualification result",
+        "verify_run result",
+        "diagnosis_agent result",
+        "manifest result",
+        "independent recompute of hashes"
+      ],
+      "success_criteria": [
+        "strict JSON parse of run/stage/evidence artifacts",
+        "no contradiction/duplicate/stale/missing",
+        "no PASS from rc alone",
+        "no PASS from parser error",
+        "no unknown lib cell",
+        "timing_qualification NOT PASS in this pilot",
+        "numeric NOT_EVALUATED"
+      ],
+      "stop_conditions": [
+        "malformed JSON",
+        "stale/duplicate/missing evidence",
+        "contradictory metrics",
+        "missing raw hash binding",
+        "timing_qualification=PASS without full binding (not the case here; remains NOT_EVALUATED)"
+      ],
+      "evidence_requirements": [
+        "raw stdout/stderr",
+        "raw_output_sha256",
+        "artifact_sha256.txt",
+        "manifest.json",
+        "stages.tsv",
+        "jobs.jsonl",
+        "run.json",
+        "postflight",
+        "preflight"
+      ]
+    },
+    {
+      "id": "ST-011",
+      "stage": "independent_result_review",
+      "kind": "independent_review",
+      "recovery_allowed": false,
+      "expected_outputs": [
+        "fresh independent reviewer report",
+        "recomputed SHA-256 of package artifacts",
+        "no source mutation during review",
+        "no EDA during review"
+      ],
+      "success_criteria": [
+        "fresh independent read-only reviewer verdict PASS/FAIL/PARTIAL/UNVERIFIED/BLOCKED/STALE",
+        "milestone verdict CONDITIONAL PASS not PASS",
+        "no UNKNOWN->PASS / NOT_EVALUATED->PASS / numeric->PASS",
+        "no CONDITIONAL PASS->PASS"
+      ],
+      "stop_conditions": [
+        "reviewer self-review",
+        "source mutation during review",
+        "EDA during review",
+        "no fresh reviewer for final execution package"
+      ],
+      "evidence_requirements": [
+        "INDEPENDENT_REVIEW_T-REAL-EDA-AUTHZ-READINESS-001.md",
+        "artifact SHA-256 manifest",
+        "package JSON strict parse"
+      ]
+    }
+  ],
+  "maximum_run_count": {
+    "value": 1,
+    "no_retry_without_new_authorization": true,
+    "no_resume_initial": true,
+    "no_recovery": true
+  },
+  "resource_limits_required_at_execution": [
+    "max_wall_time_seconds_per_run",
+    "max_stage_timeout_seconds",
+    "max_total_cpu_seconds",
+    "max_cpu_cores",
+    "max_memory_bytes_per_process",
+    "max_memory_bytes_total",
+    "max_disk_bytes_output",
+    "max_output_bytes_per_file",
+    "max_output_files",
+    "max_processes",
+    "max_open_files",
+    "max_stdout_stderr_bytes",
+    "network_bytes",
+    "OMP_NUM_THREADS",
+    "threads"
+  ],
+  "timeout_and_stop_conditions": [
+    "preflight failure stops before any stage",
+    "any stage rc nonzero stops later stages",
+    "timeout stop with process-tree termination; no silent PASS",
+    "resource/timeout/sandbox unavailable stops run",
+    "symlink/junction/path escape stops run",
+    "source/PDK/tool hash mismatch stops run",
+    "unexpected M1/production/approval/recovery output stops run",
+    "missing/malformed/stale raw evidence stops run",
+    "operator stop; no retry without new authorization",
+    "no numeric_timing_comparison=PASS",
+    "no timing_update->timing_qualification=PASS",
+    "no timing_qualification->numeric_timing_comparison=PASS",
+    "no overall->PASS production",
+    "no CONDITIONAL PASS->PASS"
+  ],
+  "evidence_retention_requirements": [
+    "preserve originals; no raw replacement; no provenance rewriting",
+    "fresh raw stdout/stderr + stage logs + stages.tsv + jobs.jsonl + run.json + preflight/postflight + cancellation + rc + timeouts",
+    "raw reports + artifacts + artifact_sha256.txt + manifest + tool/input/config/PDN/SDC/Liberty/LEF/GDS/CDL/RC/SPEF hashes",
+    "raw timing output + raw_output_sha256 + timing_audit/v2 + timing_qualification/v1 + opensta_revision=UNKNOWN if unknown",
+    "no deletion; read-only independent recompute; cross-run isolation; no fabricated results; numeric_timing_comparison=NOT_EVALUATED"
+  ],
+  "rollback_and_failure_handling": [
+    "no destructive cleanup; no rm/git reset/checkout/clean/stash",
+    "preserve partial outputs + raw + source snapshot; no source/production/PDK/tool/M1 modifications",
+    "no recovery/apply/approval in initial pilot; failure FAIL/UNKNOWN/NOT_EVALUATED not PASS",
+    "stop + kill process tree + preserve; operator resolution; no implicit retry",
+    "no UNKNOWN->PASS; no NOT_EVALUATED->PASS; no numeric promotions"
+  ],
+  "explicitly_prohibited_actions": [
+    "no EDA in preparation; any EDA requires separate explicit owner authorization",
+    "no real recovery; no apply/approval/approval_apply/approved_change_reached=PASS/verify_recovery=PASS",
+    "no production RTL/netlist/SDC/LEF/Liberty/PVT/flow/benchmark/config changes; no global tool/PDK installation/modification; no network",
+    "no Evaluation M1; no m1_executed; no ground truth/scoring/sealing/freeze/owner/signature/attestation/activation; no CONDITIONAL_GO->PASS; no PENDING_OWNER_SIGNATURE execution",
+    "no fabricated owner signature/attestation; no fake authorization; no PASS/CONDITIONAL PASS promotion; no UNKNOWN->PASS; no NOT_EVALUATED->PASS; no numeric_timing_comparison=PASS; no timing_update->timing_qualification=PASS; no timing_qualification->numeric; no overall->PASS production; no CONDITIONAL PASS->PASS",
+    "no UNKNOWN_LIB_CELL, no PIN_ACCESS, no DRT-0073, no DRT-0305, no MISSING_* PASS",
+    "no destructive cleanup; no git mutation; no commit/push/PR/merge/tag/publication"
+  ]
+}

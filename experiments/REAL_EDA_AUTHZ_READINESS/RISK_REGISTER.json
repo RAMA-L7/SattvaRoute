@@ -1,0 +1,206 @@
+{
+  "schema": "controlled-real-eda-pilot-risk-register/v1",
+  "milestone": "T-REAL-EDA-AUTHZ_READINESS_001",
+  "offline": true,
+  "no_eda": true,
+  "no_real_execution_authorization": true,
+  "no_real_recovery": true,
+  "no_evaluation_m1": true,
+  "no_production_changes": true,
+  "numeric_timing_comparison": "NOT_EVALUATED",
+  "no_unknown_to_pass": true,
+  "no_not_evaluated_to_pass": true,
+  "conditional_pass_not_authorization": true,
+  "risks": [
+    {
+      "id": "R-001",
+      "severity": "HIGH",
+      "likelihood": "UNKNOWN",
+      "status": "BLOCKED_FOR_EXECUTION",
+      "risk": "No real EDA currently authorized; no separate execution authorization; CONDITIONAL PASS readiness is not authorization.",
+      "mitigation": "Keep no EDA; separate REAL_EDA_AUTHORIZATION_CHECKLIST; no apply; no approval; no approval_apply; no M1.",
+      "evidence": "REAL_EDA_AUTHORIZATION_CHECKLIST, PROJECT_STATUS, PILOT_ARCHITECTURE"
+    },
+    {
+      "id": "R-002",
+      "severity": "HIGH",
+      "likelihood": "MEDIUM",
+      "status": "UNVERIFIED",
+      "risk": "OpenROAD/ORFS tool version not live probed; bazel-nostamp; opensta_revision=UNKNOWN; ORFS git describe 25b6429-dirty; current source may differ from recorded output.",
+      "mitigation": "Read-only SHA-256 + revision before future run; exact tool invocation; no PASS; UNKNOWN; no invented opensta_revision; numeric NOT.",
+      "evidence": "TOOLCHAIN_INVENTORY, TOOL_COMPATIBILITY_ASSESSMENT, T-ADAPTER genuine provenance, OPENSTA_IDENTITY_VERIFICATION"
+    },
+    {
+      "id": "R-003",
+      "severity": "MEDIUM",
+      "likelihood": "MEDIUM",
+      "status": "UNVERIFIED",
+      "risk": "Yosys version mismatch between recorded 0.33 and OSS CAD Suite 20260928 / package docs.",
+      "mitigation": "No live invocation; no PASS; UNKNOWN; pin Yosys + SHA + nangate45 + ORFS; no global; no UNKNOWN_LIB_CELL.",
+      "evidence": "TOOLCHAIN_INVENTORY, TOOL_COMPATIBILITY_ASSESSMENT"
+    },
+    {
+      "id": "R-004",
+      "severity": "MEDIUM",
+      "likelihood": "MEDIUM",
+      "status": "UNKNOWN",
+      "risk": "Nangate45 FreePDK45 typical only; no PVT multi-corner; no foundry Liberty; no numeric; no DRC/LVS; no KLayout LVS; no foundry; no timing closure.",
+      "mitigation": "Record PVT + corner; no PASS; numeric NOT; NOT_EVALUATED; no numeric_timing_comparison=PASS; no KLayout claim.",
+      "evidence": "DESIGN_INVENTORY, TOOLCHAIN_INVENTORY, TOOL_COMPATIBILITY_ASSESSMENT"
+    },
+    {
+      "id": "R-005",
+      "severity": "HIGH",
+      "likelihood": "MEDIUM",
+      "status": "UNKNOWN",
+      "risk": "gcd is not nangate_macro_control; no timing_qualification profile; timing_qualification=PASS is not automatic; no numeric.",
+      "mitigation": "timing_qualification=NOT_EVALUATED; no UNKNOWN->PASS; no timing_update->timing_qualification=PASS; no numeric_timing_comparison=PASS; numeric NOT.",
+      "evidence": "DESIGN_INVENTORY, PILOT_TEST_PLAN, EVIDENCE_PROVENANCE_SPEC"
+    },
+    {
+      "id": "R-006",
+      "severity": "MEDIUM",
+      "likelihood": "UNKNOWN",
+      "risk": "gcd core_clock + vclk_core_clock; set_clock_latency; set_input_delay; set_output_delay; 0.25ns; no numeric; no timing closure.",
+      "mitigation": "Do not edit SDC; UNKNOWN; NOT_EVALUATED; no PASS; preserve raw; numeric NOT.",
+      "evidence": "DESIGN_INVENTORY, PILOT_TEST_PLAN"
+    },
+    {
+      "id": "R-007",
+      "severity": "MEDIUM",
+      "likelihood": "MEDIUM",
+      "status": "UNVERIFIED",
+      "risk": "DRT-0073 / PIN_ACCESS; DRT-0305; DRT-0199; DRC; SPEF; RCX; no real run.",
+      "mitigation": "No real recovery; UNKNOWN; FAIL; no PASS; no approved_change_reached=PASS; no apply; no approval_apply.",
+      "evidence": "PILOT_TEST_PLAN, PILOT_ARCHITECTURE, T-ADAPTER, T-REAL historical not M1"
+    },
+    {
+      "id": "R-008",
+      "severity": "HIGH",
+      "likelihood": "MEDIUM",
+      "status": "BLOCKED",
+      "risk": "No numeric_timing_comparison=PASS in readiness; timing_update->timing_qualification=PASS; timing_qualification->numeric_timing_comparison=PASS; overall->PASS; UNKNOWN->PASS; NOT_EVALUATED->PASS; CONDITIONAL PASS->PASS prohibited.",
+      "mitigation": "numeric_timing_comparison=NOT_EVALUATED; timing_qualification separate; no numeric_timing_comparison=PASS; no numeric.",
+      "evidence": "PILOT_ACCEPTANCE_CRITERIA, EVIDENCE_PROVENANCE_SPEC, PILOT_TEST_PLAN"
+    },
+    {
+      "id": "R-009",
+      "severity": "HIGH",
+      "likelihood": "MEDIUM",
+      "status": "NOT_TESTED",
+      "risk": "Containment incomplete; no sandbox; no ACL; no network; no process tree; no timeout; no disk; no memory; no CPU; no WSL; no read-only; no no-write; no approval isolation tested.",
+      "mitigation": "CONTAINMENT_SAFETY_ASSESSMENT; CONTAINMENT_VERIFICATION_REPORT; no full sandbox claim; no production; no apply; no approval; no approval_apply; no PASS.",
+      "evidence": "CONTAINMENT_SAFETY_ASSESSMENT, CONTAINMENT_VERIFICATION_REPORT, REAL_EDA_AUTHORIZATION_CHECKLIST"
+    },
+    {
+      "id": "R-010",
+      "severity": "MEDIUM",
+      "likelihood": "MEDIUM",
+      "status": "UNVERIFIED",
+      "risk": "Resource limits unknown CPU memory disk time network output process KLayout OpenROAD OpenSTA Yosys ORFS; no measured gcd.",
+      "mitigation": "UNKNOWN; no PASS; numeric NOT; no approval; no approval_apply.",
+      "evidence": "CONTAINMENT_SAFETY_ASSESSMENT, DESIGN_INVENTORY, CONTAINMENT_VERIFICATION_REPORT"
+    },
+    {
+      "id": "R-011",
+      "severity": "HIGH",
+      "likelihood": "MEDIUM",
+      "status": "UNKNOWN",
+      "risk": "WSL /mnt/d vs Windows D:/mnt/d; D:/tools; D:/SattvaRoute; D:/SattvaRoute_publish; C:; production; approval/apply paths.",
+      "mitigation": "RT-001 _resolve_raw_output; no provenance rewrite; no raw rewrite; no PASS from path; no UNKNOWN->PASS; numeric NOT; read-only; no global; RT-001 retained.",
+      "evidence": "T-REAL RT-001, TOOLCHAIN_INVENTORY, CONTAINMENT_SAFETY_ASSESSMENT"
+    },
+    {
+      "id": "R-012",
+      "severity": "HIGH",
+      "likelihood": "MEDIUM",
+      "status": "UNKNOWN",
+      "risk": "Evidence stale/cross-run/raw replacement/artifact duplicate/manipulated provenance/malformed run.json; no numeric; no PASS.",
+      "mitigation": "EVIDENCE_PROVENANCE_SPEC; SHA-256; freshness; cross-run; raw; hash; UNKNOWN; NOT_EVALUATED; no UNKNOWN->PASS; no NOT_EVALUATED->PASS; numeric NOT; no approval.",
+      "evidence": "T-ADAPTER, T-REAL, EVIDENCE_PROVENANCE_SPEC"
+    },
+    {
+      "id": "R-013",
+      "severity": "MEDIUM",
+      "likelihood": "MEDIUM",
+      "status": "UNKNOWN",
+      "risk": "KLayout DRC; LVS; foundry; CDL; GDS; FreePDK45.lydrc; no LVS; no KLayout LVS; no foundry; no DRC/LVS PASS.",
+      "mitigation": "No KLayout invocation; NOT_EVALUATED; no PASS; numeric NOT.",
+      "evidence": "TOOLCHAIN_INVENTORY, TOOL_COMPATIBILITY_ASSESSMENT, CONTAINMENT_SAFETY_ASSESSMENT"
+    },
+    {
+      "id": "R-014",
+      "severity": "HIGH",
+      "likelihood": "LOW",
+      "status": "BLOCKED",
+      "risk": "No approval; no apply; no approval_apply; approved_change_reached; verify_recovery; approval_ledger; state/approval*.",
+      "mitigation": "No apply; no approval; no approval_apply; approved_change_reached=UNKNOWN; no verify_recovery=PASS; numeric NOT; no real recovery; no state.",
+      "evidence": "PILOT_ARCHITECTURE, PILOT_ACCEPTANCE_CRITERIA, CONTAINMENT_SAFETY_ASSESSMENT"
+    },
+    {
+      "id": "R-015",
+      "severity": "HIGH",
+      "likelihood": "LOW",
+      "status": "BLOCKED",
+      "risk": "Evaluation M1 not allowed; no writes/changes to pre-existing experiments/EVAL-M1; T-EVAL-M1; EVAL-M1-*; EVALUATION_M1_SEALED.md; m1_executed; CONDITIONAL_GO->PASS; PENDING_OWNER_SIGNATURE; PREPARED_NOT_ACTIVE; freeze_active; execution_authorized; OWNER_REGISTRY.",
+      "mitigation": "No M1 ground truth/scoring/sealing/freeze/owner/signature/attestation/activation; no m1_executed; no M1 PASS; numeric NOT; no PASS.",
+      "evidence": "REAL_EDA_AUTHORIZATION_CHECKLIST, PROJECT_STATUS, PROJECT_STATE"
+    },
+    {
+      "id": "R-016",
+      "severity": "MEDIUM",
+      "likelihood": "LOW",
+      "status": "BLOCKED",
+      "risk": "Pre-existing dirty/untracked work risk; git; state; approval; apply.",
+      "mitigation": "No rm; no git reset; no git checkout; no git clean; no git stash; no approval; no apply; preserve; numeric NOT.",
+      "evidence": "SESSION_START, PROJECT_STATUS, git status read-only"
+    },
+    {
+      "id": "R-017",
+      "severity": "MEDIUM",
+      "likelihood": "MEDIUM",
+      "status": "UNKNOWN",
+      "risk": "No standalone Yosys/OpenSTA/KLayout/SPEF/SDC/Liberty/ODB/DRC adapter; UNKNOWN_LIB_CELL; UNKNOWN; UNSUPPORTED.",
+      "mitigation": "No PASS; UNKNOWN; NOT_EVALUATED; UNSUPPORTED; no UNKNOWN_LIB_CELL; numeric NOT.",
+      "evidence": "T-ADAPTER, T-REAL, TOOL_COMPATIBILITY_ASSESSMENT"
+    },
+    {
+      "id": "R-018",
+      "severity": "HIGH",
+      "likelihood": "MEDIUM",
+      "status": "OPEN",
+      "risk": "Future execution output root outside current approval policy allowed_roots; policy not updated for pilot run root.",
+      "mitigation": "Add run-scoped allowed root / policy update at future authorization stage; no execution now.",
+      "evidence": "scripts/sattva_approval.py, state/approval_policy.json, AUTHORIZATION_CHECKLIST_AUDIT.json"
+    },
+    {
+      "id": "R-019",
+      "severity": "HIGH",
+      "likelihood": "MEDIUM",
+      "status": "OPEN",
+      "risk": "Full sandbox / network / process-tree / resource enforcement not yet installed/tested before any real run.",
+      "mitigation": "CONTAINMENT_VERIFICATION_REPORT; install/verify controls before separate execution authorization.",
+      "evidence": "CONTAINMENT_VERIFICATION_REPORT, EXECUTION_AUTHORIZATION_RECORD_SPECIFICATION.json"
+    },
+    {
+      "id": "R-020",
+      "severity": "HIGH",
+      "likelihood": "UNKNOWN",
+      "status": "BLOCKED",
+      "risk": "Owner authorization not granted; independent fresh reviewer PASS not yet obtained for final execution package.",
+      "mitigation": "Separate owner authorization; fresh independent reviewer PASS; no CONDITIONAL PASS->PASS.",
+      "evidence": "EXECUTION_AUTHORIZATION_RECORD_SPECIFICATION.json, AUTHORIZATION_CHECKLIST_AUDIT.json, OPENSTA_IDENTITY_VERIFICATION.json"
+    },
+    {
+      "id": "R-021",
+      "severity": "HIGH",
+      "likelihood": "MEDIUM",
+      "status": "BLOCKED",
+      "risk": "OpenSTA recorded ORFS opensta_revision remains UNKNOWN at execution time; live capability/tooling identity unverified on execution host.",
+      "mitigation": "Re-verify OpenSTA/ORFS identity and live `::sta::find_timing -full_update` capability at execution under separate authorization; no UNKNOWN->PASS.",
+      "evidence": "OPENSTA_IDENTITY_VERIFICATION.json, OPENSTA_IDENTITY_VERIFICATION.md, TOOLCHAIN_INVENTORY.json"
+    }
+  ],
+  "numeric_timing_comparison_not_evaluated": true,
+  "no_real_pass": true
+}

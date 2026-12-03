@@ -1,0 +1,132 @@
+{
+  "schema": "controlled-real-eda-pilot-containment-verification/v1",
+  "milestone": "T-REAL-EDA-AUTHZ-READINESS-001",
+  "preparation_only": true,
+  "offline": true,
+  "no_eda": true,
+  "no_real_execution": true,
+  "no_real_execution_authorization": true,
+  "no_real_recovery": true,
+  "no_evaluation_m1": true,
+  "no_production_changes": true,
+  "no_approval": true,
+  "no_apply": true,
+  "no_approval_apply": true,
+  "no_novel_containment_claim": true,
+  "no_full_sandbox_claim": true,
+  "numeric_timing_comparison": "NOT_EVALUATED",
+  "no_numeric_timing_comparison_pass": true,
+  "technical_readiness": "CONDITIONAL PASS",
+  "containment_assessment": "PREPARATION_ONLY",
+  "source_artifacts_reviewed": [
+    "scripts/run_baseline_orfs.sh",
+    "scripts/sattva_approval.py",
+    "scripts/pnr_cli.py",
+    "scripts/timing_audit.py",
+    "scripts/timing_qualification.py",
+    "scripts/verify_run.py",
+    "scripts/diagnosis_agent.py",
+    "experiments/CONTROLLED_REAL_EDA_PILOT/CONTAINMENT_SAFETY_ASSESSMENT.md",
+    "experiments/CONTROLLED_REAL_EDA_PILOT/REAL_EDA_AUTHORIZATION_CHECKLIST.json",
+    "experiments/CONTROLLED_REAL_EDA_PILOT/RISK_REGISTER.json"
+  ],
+  "enforced_controls": [
+    {
+      "control": "fresh_collision_safe_run_dir",
+      "status": "ENFORCED",
+      "evidence": "scripts/run_baseline_orfs.sh lines 25, 32-44 (RUNS_ROOT default; STAMP+PID atomic mkdir, collision guard)"
+    },
+    {
+      "control": "preflight_gate_blocks_execution",
+      "status": "ENFORCED",
+      "evidence": "scripts/run_baseline_orfs.sh lines 104-259 (required checks; required_fail -> PREFLIGHT FAILED; no stage launched)"
+    },
+    {
+      "control": "approval_gate_all_or_nothing",
+      "status": "ENFORCED",
+      "evidence": "scripts/run_baseline_orfs.sh lines 51-100; SATTVA_APPROVAL_* all mandatory; applied only after preflight; sattva_approval guard"
+    },
+    {
+      "control": "approval_path_safety_symlink_traversal",
+      "status": "ENFORCED",
+      "evidence": "scripts/sattva_approval.py check_path_safety lines 149-164 (absolute, no .., no symlink components, no symlink target, within allowed_roots)"
+    },
+    {
+      "control": "stage_stop_on_nonzero_rc",
+      "status": "ENFORCED",
+      "evidence": "scripts/run_baseline_orfs.sh lines 339-371 (rc!=0 -> stop; overall=rc)"
+    },
+    {
+      "control": "job_timeout_opt_in",
+      "status": "ENFORCED_OPT_IN",
+      "evidence": "scripts/run_baseline_orfs.sh lines 63, 344-351 (SATTVA_JOB_TIMEOUT_SECS>0 and timeout available -> timeout --signal=TERM --kill-after=30; default 0 = no timeout)"
+    },
+    {
+      "control": "signal_trap_terminate",
+      "status": "ENFORCED_OPT_IN",
+      "evidence": "scripts/run_baseline_orfs.sh lines 331-337 (trap INT TERM -> kill -TERM active_pid; exit 143)"
+    },
+    {
+      "control": "no_destructive_cleanup",
+      "status": "ENFORCED",
+      "evidence": "scripts/run_baseline_orfs.sh (no rm/git reset/checkout/clean/stash in runner); failure preserves logs/raw"
+    },
+    {
+      "control": "recovery_disabled_baseline",
+      "status": "ENFORCED",
+      "evidence": "scripts/run_baseline_orfs.sh lines 51-62, 261-273 (approval gate optional; no patch without approval)"
+    },
+    {
+      "control": "postflight_artifact_hash",
+      "status": "ENFORCED",
+      "evidence": "scripts/run_baseline_orfs.sh lines 374-384 (postflight.txt; find|sha256sum artifact_sha256.txt)"
+    }
+  ],
+  "not_enforced_advisory_or_open_controls": [
+    {
+      "control": "full_sandbox_filesystem_acl",
+      "status": "NOT_TESTED",
+      "detail": "no OS-level sandbox; runner-level isolation only; no ACL; no read-only mount enforcement; no no-write enforcement verified"
+    },
+    {
+      "control": "network_denial",
+      "status": "NOT_TESTED",
+      "detail": "no network restriction inside runner; offline task keeps network unused, but no enforcement claim"
+    },
+    {
+      "control": "process_tree_termination_beyond_make_pid",
+      "status": "NOT_TESTED",
+      "status_note": "PARTIALLY_ENFORCED_OPT_IN",
+      "detail": "kill targets active make pid only; child tool processes may orphan; timeout --kill-after handles timeout path only"
+    },
+    {
+      "control": "resource_limits_cpu_memory_disk_output_process",
+      "status": "NOT_TESTED",
+      "detail": "only JOB_TIMEOUT_SECS; no CPU/memory/disk/output/process caps, no OMP_NUM_THREADS freeze, no max output values"
+    },
+    {
+      "control": "output_boundary_os_enforcement",
+      "status": "ADVISORY",
+      "detail": "runner writes under RUNS_ROOT-derived run dir; future pilot must pin SATTVA_RUNS/SATTVA_DESIGN to isolated root; not OS-enforced beyond that"
+    },
+    {
+      "control": "read_only_or_tools_source_mounts",
+      "status": "NOT_TESTED",
+      "detail": "no read-only mount enforcement; D:/tools not modified in readiness; future run must keep source read-only"
+    },
+    {
+      "control": "openroad_mcp_cancel",
+      "status": "NOT_TESTED",
+      "detail": "openroad-mcp cancel_orfs_job not tested; process control via runner only"
+    }
+  ],
+  "open_items_for_future_execution": [
+    "freeze all resource limits at separate owner authorization",
+    "pin approval policy allowed_roots for pilot output root or add run-scoped scope",
+    "verify full sandbox / network / process-tree enforcement before any real run",
+    "independent fresh reviewer PASS required before any real run",
+    "owner explicit real-execution authorization required",
+    "OpenSTA identity at execution host / ORFS embedded revision to be re-verified at execution"
+  ],
+  "conclusion": "CONTAINMENT_VERIFICATION_REPORT offline partial: runner-level controls present and offline-inspected; full sandbox, network, process-tree, resource-limit, and OS-level output-readonly enforcement NOT TESTED; no full sandbox claim; no EDA; no real execution; no real recovery; no production; no M1; no approval/apply; `numeric_timing_comparison=NOT_EVALUATED`; no `PASS`; no `UNKNOWN→PASS`; no `NOT_EVALUATED→PASS`; no `CONDITIONAL PASS→PASS`; no `numeric_timing_comparison=PASS`."
+}
