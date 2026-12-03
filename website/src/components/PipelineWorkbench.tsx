@@ -6,6 +6,7 @@ import {
   type PipelineStage,
 } from '../data/sattvaData';
 import { StatusBadge } from './StatusBadge';
+import { BorderBeam } from './magicui/BorderBeam';
 
 export function PipelineWorkbench({
   onSyncDieScenario,
@@ -30,6 +31,7 @@ export function PipelineWorkbench({
 
   return (
     <div className="cad-frame">
+      <BorderBeam durationSec={9} borderWidth={1.5} />
       {/* Header */}
       <div
         className="px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-3"

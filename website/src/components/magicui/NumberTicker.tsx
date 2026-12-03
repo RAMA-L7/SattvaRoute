@@ -11,7 +11,7 @@ export function NumberTicker({
   prefix?: string;
   suffix?: string;
 }) {
-  const [display, setDisplay] = useState(value);
+  const [display, setDisplay] = useState(0);
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21,7 +21,7 @@ export function NumberTicker({
     }
 
     let frame = 0;
-    const duration = 650;
+    const duration = 1100;
     const start = performance.now();
 
     const step = (now: number) => {

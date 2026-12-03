@@ -158,6 +158,46 @@
   border-radius: 3px;
 }
 
+@property --beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes magic-beam-spin {
+  from {
+    --beam-angle: 0deg;
+  }
+  to {
+    --beam-angle: 360deg;
+  }
+}
+
+.magic-border-beam {
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 0deg,
+    transparent 295deg,
+    var(--accent-copper) 335deg,
+    transparent 360deg
+  );
+  animation: magic-beam-spin var(--beam-duration, 7s) linear infinite;
+}
+
+@keyframes magic-cell-pulse {
+  0%, 100% {
+    opacity: 0.02;
+  }
+  50% {
+    opacity: 0.14;
+  }
+}
+
+.magic-grid-pulse {
+  opacity: 0.02;
+  animation: magic-cell-pulse 4.5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;

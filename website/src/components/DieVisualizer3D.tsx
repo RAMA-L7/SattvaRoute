@@ -19,6 +19,7 @@ import {
   type NangateDefBundle,
 } from '../data/designGeometry';
 import { StatusBadge } from './StatusBadge';
+import { BorderBeam } from './magicui/BorderBeam';
 import type { ThemeMode } from './Layout';
 
 interface LayerState {
@@ -727,6 +728,7 @@ export function DieVisualizer3D({
 
   return (
     <div className="cad-frame overflow-hidden">
+      <BorderBeam durationSec={8} borderWidth={1.5} />
       {/* Top Bar */}
       <div
         className="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-3"

@@ -227,26 +227,28 @@ export function OverviewPage({ theme }: { theme: ThemeMode }) {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {WHY_CARDS.map((card) => (
-            <MagicCard key={card.title} className="p-6">
-              <div className="space-y-2.5">
-                <div
-                  className="font-mono text-base font-bold"
-                  style={{ color: 'var(--accent-copper)' }}
-                >
-                  {card.metric}
+          {WHY_CARDS.map((card, idx) => (
+            <BlurFade key={card.title} delayMs={idx * 70}>
+              <MagicCard className="p-6 h-full">
+                <div className="space-y-2.5">
+                  <div
+                    className="font-mono text-base font-bold"
+                    style={{ color: 'var(--accent-copper)' }}
+                  >
+                    {card.metric}
+                  </div>
+                  <h3 className="font-display font-bold text-base">
+                    {card.title}
+                  </h3>
+                  <p
+                    className="text-xs leading-relaxed"
+                    style={{ color: 'var(--ink-secondary)' }}
+                  >
+                    {card.note}
+                  </p>
                 </div>
-                <h3 className="font-display font-bold text-base">
-                  {card.title}
-                </h3>
-                <p
-                  className="text-xs leading-relaxed"
-                  style={{ color: 'var(--ink-secondary)' }}
-                >
-                  {card.note}
-                </p>
-              </div>
-            </MagicCard>
+              </MagicCard>
+            </BlurFade>
           ))}
         </div>
 
@@ -307,34 +309,36 @@ export function OverviewPage({ theme }: { theme: ThemeMode }) {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-          {SYSTEM_ARCHITECTURE_LAYERS.map((layer) => (
-            <MagicCard key={layer.role} className="p-5">
-              <div className="flex flex-col justify-between h-full gap-4">
-                <div className="space-y-1.5">
-                  <div
-                    className="font-mono text-xs font-semibold"
-                    style={{ color: 'var(--accent-copper)' }}
-                  >
-                    {layer.role}
+          {SYSTEM_ARCHITECTURE_LAYERS.map((layer, idx) => (
+            <BlurFade key={layer.role} delayMs={idx * 65}>
+              <MagicCard className="p-5 h-full">
+                <div className="flex flex-col justify-between h-full gap-4">
+                  <div className="space-y-1.5">
+                    <div
+                      className="font-mono text-xs font-semibold"
+                      style={{ color: 'var(--accent-copper)' }}
+                    >
+                      {layer.role}
+                    </div>
+                    <div
+                      className="font-mono text-[11px]"
+                      style={{ color: 'var(--ink-secondary)' }}
+                    >
+                      {layer.owner}
+                    </div>
                   </div>
                   <div
-                    className="font-mono text-[11px]"
-                    style={{ color: 'var(--ink-secondary)' }}
+                    className="pt-2 border-t text-xs leading-snug"
+                    style={{
+                      borderColor: 'var(--border-hairline)',
+                      color: 'var(--ink-muted)',
+                    }}
                   >
-                    {layer.owner}
+                    {layer.shortTag}
                   </div>
                 </div>
-                <div
-                  className="pt-2 border-t text-xs leading-snug"
-                  style={{
-                    borderColor: 'var(--border-hairline)',
-                    color: 'var(--ink-muted)',
-                  }}
-                >
-                  {layer.shortTag}
-                </div>
-              </div>
-            </MagicCard>
+              </MagicCard>
+            </BlurFade>
           ))}
         </div>
       </section>

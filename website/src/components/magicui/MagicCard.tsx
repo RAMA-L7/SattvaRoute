@@ -18,18 +18,19 @@ export function MagicCard({
     <div
       onMouseMove={handleMove}
       onMouseLeave={() => setCoords(null)}
-      className={`relative overflow-hidden rounded-[12px] border transition-colors duration-200 ${className}`}
+      className={`group relative overflow-hidden rounded-[12px] border transition-colors duration-200 ${className}`}
       style={{
-        borderColor: 'var(--border-hairline)',
+        borderColor: coords ? 'var(--accent-copper)' : 'var(--border-hairline)',
         backgroundColor: 'var(--bg-surface)',
       }}
     >
+      {/* Spotlight radial fill */}
       {coords && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 transition-opacity duration-200"
           style={{
-            background: `radial-gradient(320px circle at ${coords.x}px ${coords.y}px, var(--spotlight-color), transparent 75%)`,
+            background: `radial-gradient(280px circle at ${coords.x}px ${coords.y}px, var(--accent-copper-soft), transparent 72%)`,
           }}
         />
       )}
