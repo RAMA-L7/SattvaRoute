@@ -1,0 +1,206 @@
+/* hallmark · custom Printer's Proof Emerald & Lab Obsidian Mint · Hanken Grotesk + Instrument Sans + JetBrains Mono */
+/* critique: bespoke mineral-sage and obsidian-mint palette avoiding warm cream/copper and generic corporate blue */
+@import "tailwindcss";
+
+:root,
+[data-theme="light"] {
+  --font-display: 'Hanken Grotesk', 'Instrument Sans', sans-serif;
+  --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Printer's Proof — Crisp Mineral Sage-White & Deep Emerald */
+  --bg-canvas: #f5f7f5;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f9fbf9;
+  --bg-inset: #eaeeea;
+  --bg-code: #0e1513;
+  --ink-code: #e4ede8;
+
+  --ink-primary: #111815;
+  --ink-secondary: #43524b;
+  --ink-muted: #5d6e66;
+
+  --border-hairline: rgba(17, 24, 21, 0.1);
+  --border-strong: rgba(17, 24, 21, 0.22);
+  --dot-color: rgba(17, 24, 21, 0.13);
+
+  --accent-copper: #0f6e4b;
+  --accent-copper-hover: #0b563a;
+  --accent-copper-soft: rgba(15, 110, 75, 0.09);
+  --spotlight-color: rgba(15, 110, 75, 0.06);
+
+  --status-pass: #0e744c;
+  --status-pass-bg: rgba(14, 116, 76, 0.09);
+  --status-pass-border: rgba(14, 116, 76, 0.28);
+
+  --status-fail: #be2626;
+  --status-fail-bg: rgba(190, 38, 38, 0.08);
+  --status-fail-border: rgba(190, 38, 38, 0.26);
+
+  --status-unknown: #a85a08;
+  --status-unknown-bg: rgba(168, 90, 8, 0.09);
+  --status-unknown-border: rgba(168, 90, 8, 0.28);
+
+  --status-neutral: #43524b;
+  --status-neutral-bg: rgba(67, 82, 75, 0.08);
+  --status-neutral-border: rgba(67, 82, 75, 0.22);
+}
+
+[data-theme="dark"] {
+  /* Lab Obsidian — Deep Mineral Slate-Obsidian & Phosphor Mint */
+  --bg-canvas: #090e0d;
+  --bg-surface: #0f1614;
+  --bg-elevated: #151f1c;
+  --bg-inset: #0c1211;
+  --bg-code: #060a09;
+  --ink-code: #e4ede8;
+
+  --ink-primary: #e7efe9;
+  --ink-secondary: #98a9a0;
+  --ink-muted: #6c7f75;
+
+  --border-hairline: rgba(231, 239, 233, 0.1);
+  --border-strong: rgba(231, 239, 233, 0.22);
+  --dot-color: rgba(152, 169, 160, 0.15);
+
+  --accent-copper: #2dd49f;
+  --accent-copper-hover: #5ce1b7;
+  --accent-copper-soft: rgba(45, 212, 159, 0.12);
+  --spotlight-color: rgba(45, 212, 159, 0.08);
+
+  --status-pass: #2dd49f;
+  --status-pass-bg: rgba(45, 212, 159, 0.12);
+  --status-pass-border: rgba(45, 212, 159, 0.32);
+
+  --status-fail: #f47171;
+  --status-fail-bg: rgba(244, 113, 113, 0.12);
+  --status-fail-border: rgba(244, 113, 113, 0.32);
+
+  --status-unknown: #f5b935;
+  --status-unknown-bg: rgba(245, 185, 53, 0.12);
+  --status-unknown-border: rgba(245, 185, 53, 0.32);
+
+  --status-neutral: #98a9a0;
+  --status-neutral-bg: rgba(152, 169, 160, 0.1);
+  --status-neutral-border: rgba(152, 169, 160, 0.24);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    overflow-x: clip;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+    min-width: 0;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:active,
+  a:active {
+    transform: translateY(0.5px);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-copper);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--accent-copper-soft);
+    color: var(--ink-primary);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.cad-frame {
+  position: relative;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface);
+  border-radius: 10px;
+}
+
+.cad-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.cad-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cad-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 3px;
+}
+
+@property --beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes magic-beam-spin {
+  from {
+    --beam-angle: 0deg;
+  }
+  to {
+    --beam-angle: 360deg;
+  }
+}
+
+.magic-border-beam {
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 0deg,
+    transparent 295deg,
+    var(--accent-copper) 335deg,
+    transparent 360deg
+  );
+  animation: magic-beam-spin var(--beam-duration, 7s) linear infinite;
+}
+
+@keyframes magic-cell-pulse {
+  0%, 100% {
+    opacity: 0.02;
+  }
+  50% {
+    opacity: 0.14;
+  }
+}
+
+.magic-grid-pulse {
+  opacity: 0.02;
+  animation: magic-cell-pulse 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
