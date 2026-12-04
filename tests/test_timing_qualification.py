@@ -184,6 +184,19 @@ class QualificationTests(unittest.TestCase):
         out = vr.check_timing_qualification(vr.load_run(run), q)
         self.assertEqual(out.status, vr.FAIL, out.detail)
 
+    def test_capability_invocation_must_be_exact(self):
+        run = make_run(self.root, name="run")
+        for invocation in ("::sta::find_timing -full_update EXTRA",
+                           "::sta::find_timing -full_updateX",
+                           "X::sta::find_timing -full_update"):
+            q = self.make(run, prefix="exact")
+            q["capability"]["invocation"] = invocation
+            out = vr.check_timing_qualification(vr.load_run(run), q)
+            self.assertEqual(out.status, vr.FAIL, out.detail)
+            q2 = dict(q); q2["run_id"] = "recovery"
+            numeric = vr.compare_timing_qualifications(q, q2, baseline_run_id=q["run_id"], recovery_run_id="recovery")
+            self.assertEqual(numeric.status, vr.FAIL, numeric.detail)
+
     def test_raw_tamper_with_updated_hash_rejected(self):
         run = make_run(self.root, name="run")
         q = self.make(run)

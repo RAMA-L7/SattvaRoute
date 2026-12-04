@@ -8,6 +8,7 @@ reports, absent units and identical incomplete runs.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -185,6 +186,38 @@ class VerifierTests(unittest.TestCase):
         out = verify_run(run, audit)
         self.assertEqual(self.check(out, "timing"), UNKNOWN)
 
+    def test_wsl_mounted_raw_output_relocated_only_after_hash_match(self):
+        run = make_run(self.root)
+        raw_path = run / "recorded.raw.txt"
+        raw_path.write_bytes(b"genuine recorded output used for offline path regression\n")
+        raw_hash = hashlib.sha256(raw_path.read_bytes()).hexdigest()
+        view = __import__("verify_run").load_run(run)
+        mounted = "/mnt/d/SattvaRoute_publish/recorded.raw.txt"
+        resolved = __import__("verify_run")._resolve_raw_output(mounted, view, raw_hash)
+        self.assertEqual(resolved, raw_path)
+        self.assertEqual(mounted, "/mnt/d/SattvaRoute_publish/recorded.raw.txt")  # provenance not rewritten
+        self.assertNotEqual(__import__("verify_run")._resolve_raw_output(mounted, view, "0" * 64), raw_path)
+
+    def test_timing_update_requires_supported_capability(self):
+        run = make_run(self.root)
+        audit = bound_audit(run)
+        audit["capability"] = {"status": "AVAILABLE", "id": "forged",
+                               "invocation": "::sta::find_timing -full_update", "rc": 0}
+        audit["section_ok"] = ["TIMING_UPDATE"]
+        out = verify_run(run, audit)
+        self.assertEqual(self.check(out, "timing_update"), UNKNOWN)
+        self.assertNotEqual(out["overall"], PASS)
+        for empty in ({}, None):
+            audit["capability"] = empty
+            out = verify_run(run, audit)
+            self.assertEqual(self.check(out, "timing_update"), UNKNOWN)
+            self.assertNotEqual(out["overall"], PASS)
+        audit["capability"] = {"status": "AVAILABLE", "id": "sta_find_timing",
+                               "invocation": "::sta::find_timing -full_update EXTRA", "rc": 0}
+        out = verify_run(run, audit)
+        self.assertEqual(self.check(out, "timing_update"), UNKNOWN)
+        self.assertNotEqual(out["overall"], PASS)
+
     # ---- unconstrained ----------------------------------------------------
     def test_unconstrained_endpoints_fail_coverage(self):
         run = make_run(self.root)
@@ -237,8 +270,8 @@ class VerifierTests(unittest.TestCase):
         target = self.root / "config.mk"
         before = "export ADDITIONAL_LEFS = old\n"
         final = "export ADDITIONAL_LEFS = new\n"
-        target.write_text(final, encoding="utf-8")
-        after_hash = hashlib.sha256(final.encode()).hexdigest()
+        target.write_bytes(final.encode("utf-8"))
+        after_hash = hashlib.sha256(final.encode("utf-8")).hexdigest()
         apply = {"phase": "verified", "approval_id": "AP-TEST", "operation_id": "op-test",
                  "before_sha256": hashlib.sha256(before.encode()).hexdigest(),
                  "after_sha256": after or after_hash,

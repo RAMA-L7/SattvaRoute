@@ -38,9 +38,12 @@ UNIT_RE = re.compile(r"^\s*(time|capacitance|resistance|voltage|current|power|di
 CAPABILITY_AVAILABLE_RE = re.compile(r"^CAPABILITY_AVAILABLE\s+(\S+)\s*$", re.M)
 CAPABILITY_UNAVAILABLE_RE = re.compile(r"^CAPABILITY_UNAVAILABLE\s+(\S+)\s*$", re.M)
 CAPABILITY_DETAIL_RE = re.compile(r"^CAPABILITY_DETAIL\s+(\S+):\s*(.*)$", re.M)
-CLOCK_RE = re.compile(r"^(\S+)\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\s*$", re.M)
-WORST_RE = re.compile(r"worst slack (max|min)\s+(-?[0-9.]+)")
-PERIOD_RE = re.compile(r"period_min\s*=\s*([0-9.]+|inf)\s*fmax\s*=\s*(\S+)")
+CAPABILITY_INVOCATION_RE = re.compile(r"^CAPABILITY_INVOCATION\s+(\S+):\s*(.*)$", re.M)
+# Strict numeric tokens: no NaN/inf, no repeated dots, no partial prefixes.
+NUMBER = r"(?:[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)"
+CLOCK_RE = re.compile(rf"^(\S+)\s+({NUMBER})\s+({NUMBER})\s+({NUMBER})\s*$", re.M)
+WORST_RE = re.compile(rf"worst slack (max|min)\s+({NUMBER})(?=\s|$)")
+PERIOD_RE = re.compile(rf"period_min\s*=\s*({NUMBER}|inf)\s*fmax\s*=\s*(\S+)")
 UNANNOTATED_RE = re.compile(r"Found\s+(\d+)\s+unannotated drivers")
 
 
@@ -49,11 +52,11 @@ def sha256(path: Path) -> str:
 
 
 def section(text: str, name: str) -> str:
-    marker = f"===== {name} ====="
-    idx = text.find(marker)
-    if idx < 0:
+    marker = re.compile(rf"^===== {re.escape(name)} =====[ \t]*\r?$", re.M)
+    match = marker.search(text)
+    if match is None:
         return ""
-    start = idx + len(marker)
+    start = match.end()
     nxt = text.find("\n===== ", start)
     return (text[start:nxt] if nxt >= 0 else text[start:]).strip("\n")
 
@@ -90,30 +93,57 @@ def _finite(value: float | None) -> float | None:
     return value if value is not None and math.isfinite(value) else None
 
 
+def _finite_text(value: str) -> float | None:
+    """Parse a numeric token without allowing malformed values to raise."""
+    try:
+        return _finite(float(value))
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _duplicates(values: list[str]) -> list[str]:
+    return sorted({value for value in values if values.count(value) > 1})
+
+
 def parse(raw: str) -> dict[str, Any]:
     """Parse an audit stream, failing closed on missing/error sections.
 
     Warning text from ``check_setup -verbose`` is never treated as an endpoint
     count. The count, when available, comes from the UNCONSTRAINED report's
     Startpoint/Endpoint pairs. Missing or unsupported sections yield ``None``.
+    Contradictory, duplicated, malformed or unsupported evidence is incomplete.
     """
-    section_ok = set(re.findall(r"^SECTION_OK (\w+)\s*$", raw, re.M))
+    section_ok_entries = re.findall(r"^SECTION_OK (\w+)\s*$", raw, re.M)
+    section_ok = set(section_ok_entries)
     section_errors = [{"section": m.group(1), "detail": m.group(2).strip()}
                       for m in re.finditer(r"^SECTION_ERROR (\w+):?\s*(.*)$", raw, re.M)]
     unsupported = [{"section": m.group(1), "detail": m.group(2).strip()}
                    for m in re.finditer(r"^SECTION_UNSUPPORTED (\w+):?\s*(.*)$", raw, re.M)]
-    status = re.search(r"^AUDIT_STATUS (\w+) errors=(\d+)", raw, re.M)
-    audit_done = "===== AUDIT_DONE =====" in raw
+    section_markers = re.findall(r"^===== ([A-Za-z0-9_]+) =====[ \t]*\r?$", raw, re.M)
+    status_entries = re.findall(r"^AUDIT_STATUS (\w+) errors=(\d+)\s*$", raw, re.M)
+    audit_status_lines = re.findall(r"^AUDIT_STATUS\s+.*$", raw, re.M)
+    audit_done_entries = re.findall(r"^===== AUDIT_DONE =====[ \t]*\r?$", raw, re.M)
+    status = status_entries[0] if len(status_entries) == 1 else None
+    audit_done = len(audit_done_entries) == 1
 
     capability_status = "UNKNOWN"
     capability_rc: int | None = None
     capability_detail: str | None = None
+    available_entries = CAPABILITY_AVAILABLE_RE.findall(raw)
+    unavailable_entries = CAPABILITY_UNAVAILABLE_RE.findall(raw)
+    capability_status_entries = re.findall(r"^CAPABILITY_STATUS\s+(\S+)\s*$", raw, re.M)
     available = CAPABILITY_AVAILABLE_RE.search(raw)
     unavailable = CAPABILITY_UNAVAILABLE_RE.search(raw)
-    if available and available.group(1) == CAPABILITY_ID:
+    capability_invocations = CAPABILITY_INVOCATION_RE.findall(raw)
+    capability_invocation = CAPABILITY_INVOCATION
+    if len(capability_invocations) == 1 and capability_invocations[0][0] == CAPABILITY_ID:
+        capability_invocation = capability_invocations[0][1].strip()
+    if (available and available.group(1) == CAPABILITY_ID
+            and len(available_entries) == 1 and not unavailable_entries):
         capability_status = "AVAILABLE"
         capability_rc = 0
-    elif unavailable and unavailable.group(1) == CAPABILITY_ID:
+    elif (unavailable and unavailable.group(1) == CAPABILITY_ID
+            and len(unavailable_entries) == 1 and not available_entries):
         capability_status = "UNAVAILABLE"
         detail = CAPABILITY_DETAIL_RE.search(raw)
         if detail and detail.group(1) == CAPABILITY_ID:
@@ -121,6 +151,12 @@ def parse(raw: str) -> dict[str, Any]:
             rc_m = re.search(r"\brc=(\d+)\b", capability_detail)
             capability_rc = int(rc_m.group(1)) if rc_m else None
 
+    capability_state_mismatch = (
+        len(capability_status_entries) > 1
+        or any(state not in ("AVAILABLE", "UNAVAILABLE") for state in capability_status_entries)
+        or (available_entries and any(state != "AVAILABLE" for state in capability_status_entries))
+        or (unavailable_entries and any(state != "UNAVAILABLE" for state in capability_status_entries))
+    )
     error_names = {entry["section"] for entry in section_errors}
     unsupported_names = {entry["section"] for entry in unsupported}
     timing_ok_names = [name for name in ("TIMING_UPDATE", LEGACY_TIMING_SECTION)
@@ -143,23 +179,35 @@ def parse(raw: str) -> dict[str, Any]:
                                   and "TIMING_UPDATE" not in section_ok)
         else name for name in MANDATORY_SECTIONS)
     mandatory_ok = all(name in section_ok for name in effective_mandatory)
-    complete = bool(audit_done and status and status.group(1) == "OK"
-                    and mandatory_ok and not section_errors and timing_ok)
+    structure_ok = not (
+        _duplicates(section_ok_entries) or _duplicates(section_markers)
+        or _duplicates(available_entries) or _duplicates(unavailable_entries)
+        or capability_state_mismatch
+        or _duplicates([f"{name}={detail}" for name, detail in status_entries])
+        or len(audit_status_lines) != 1 or len(status_entries) != 1 or len(audit_done_entries) != 1
+        or len(capability_invocations) > 1
+        or (capability_status == "AVAILABLE"
+            and (len(capability_invocations) != 1
+                 or capability_invocation != CAPABILITY_INVOCATION))
+    )
+    complete = bool(audit_done and status and status[0] == "OK" and int(status[1]) == 0
+                    and mandatory_ok and not section_errors and not unsupported
+                    and timing_ok and structure_ok)
 
     units = {k: v for k, v in UNIT_RE.findall(section(raw, "REPORT_UNITS"))}
     clock = None
     if "CLOCK_PROPERTIES" in section_ok:
         cm = CLOCK_RE.search(section(raw, "CLOCK_PROPERTIES"))
         if cm:
-            period = _finite(float(cm.group(2)))
-            waveform = [_finite(float(cm.group(3))), _finite(float(cm.group(4)))]
-            if period is not None and all(v is not None for v in waveform):
+            period = _finite_text(cm.group(2))
+            waveform = [_finite_text(cm.group(3)), _finite_text(cm.group(4))]
+            if period is not None and period > 0 and all(v is not None for v in waveform):
                 clock = {"name": cm.group(1), "period": period, "waveform": waveform}
 
     slack = {}
     if "WORST_SLACK" in section_ok:
         for m in WORST_RE.finditer(section(raw, "WORST_SLACK")):
-            value = _finite(float(m.group(2)))
+            value = _finite_text(m.group(2))
             if value is not None:
                 slack[m.group(1)] = value
 
@@ -167,7 +215,7 @@ def parse(raw: str) -> dict[str, Any]:
         m = PERIOD_RE.search(section(raw, name)) if name in section_ok else None
         if not m:
             return {"period_min": None, "fmax": None}
-        period = None if m.group(1) == "inf" else _finite(float(m.group(1)))
+        period = None if m.group(1) == "inf" else _finite_text(m.group(1))
         fmax = None if m.group(2) == "inf" else m.group(2)
         return {"period_min": period, "fmax": fmax}
 
@@ -180,7 +228,7 @@ def parse(raw: str) -> dict[str, Any]:
             coverage[key] = int(m.group(1)) if m else None
         for m in re.finditer(r"^clock (\S+) period (\S+)$", cov, re.M):
             coverage.setdefault("clock_periods", {})[m.group(1)] = (
-                _finite(float(m.group(2))) if re.fullmatch(r"[0-9.]+", m.group(2)) else None)
+                _finite_text(m.group(2)) if re.fullmatch(NUMBER, m.group(2)) else None)
 
     check_setup = section(raw, "CHECK_SETUP").strip()
     check_setup_completed = (("CHECK_SETUP_OK" in raw or "CHECK_SETUP" in section_ok)
@@ -212,10 +260,10 @@ def parse(raw: str) -> dict[str, Any]:
     return {
         "schema": AUDIT_SCHEMA,
         "audit_complete": complete,
-        "audit_status": status.group(1) if status else None,
+        "audit_status": status[0] if status else None,
         "capability": {
             "id": CAPABILITY_ID,
-            "invocation": CAPABILITY_INVOCATION,
+            "invocation": capability_invocation,
             "status": capability_status,
             "rc": capability_rc,
             "detail": capability_detail,

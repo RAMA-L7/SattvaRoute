@@ -718,7 +718,7 @@ def main() -> int:
     if getattr(args, "out", None):
         Path(args.out).write_text(json.dumps(out, indent=2, sort_keys=True) + "\n",
                                   encoding="utf-8")
-    print(json.dumps(out if args.command == "propose" else {"status": "PASS", **out},
+    print(json.dumps(out if args.command == "propose" else {"command_status": "OK", **out},
                      indent=2, sort_keys=True))
     return 0
 

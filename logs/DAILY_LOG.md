@@ -452,3 +452,52 @@ Agent: orchestrator/implementation engineer. Starting git state: D:\SattvaRoute_
 - Completed: timing audit v2 + negatives, run/artifact binding, v3 successor, setup patches/checker/preflight, portable config/paths, 1 ns baseline, approved recovery execution, status reconciliation.
 - Blocked: recovery verdict FAIL solely because baseline timing_update is UNKNOWN (pinned OpenROAD lacks update_timing). No signoff/functional claim. All work uncommitted; no publication performed.
 - 2026-11-27T17:30:00Z: final commit prepared locally (fc9ca0b). Not pushed; PR not created; no publication authorization.
+## Evaluation M1 plan prepared - 2026-11-29
+- Branch research/evaluation-m1-plan from merged main 2e81b018. Plan only; no evaluation executed; owner ground-truth signature and freeze pending.
+SESSION START — T-ADAPTER-OFFLINE-001 (2026-12-01T20:34:06+05:30)
+Agent/model: orchestrator / model not disclosed
+Task: Offline adapter inventory + recorded-static-evidence verification; no EDA; no Evaluation M1; no production design changes; no governance/signing/activation changes.
+Starting state: HEAD 2e81b0184f3de252b2b4a17ddd61da56f5f694d9; pre-existing dirty/untracked work preserved; starting tracked changes coordination/TASK_BOARD.md logs/DAILY_LOG.md; existing untracked M1/synthetic/evidence artifacts preserved; lock T-ADAPTER-OFFLINE-001 acquired.
+Files expected to change: experiments/ADAPTER_OFFLINE_VERIFICATION, scripts/timing_audit.py, scripts/timing_qualification.py, scripts/verify_run.py, session status/log files, lock release.
+Commands executed: git status; git rev-parse HEAD; read-only source inspection. No EDA tools invoked.
+
+SESSION END - T-ADAPTER-OFFLINE-001 (2026-12-02T13:29:35+05:30)
+Agent/model: orchestrator / model not disclosed
+Task: record independent review + reconcile status/logs + release lock; no EDA; no Evaluation M1; no production/governance/recovery change.
+Final verdict: CONDITIONAL PASS, not PASS; independent read-only review CONDITIONAL PASS `experiments/ADAPTER_OFFLINE_VERIFICATION/INDEPENDENT_REVIEW.md`; no UNKNOWN->PASS; no NOT_EVALUATED->PASS; numeric_timing_comparison=NOT_EVALUATED.
+Work performed: independent remediation ADP-001...ADP-022, VR-*, pending wording removed; status `PROJECT_STATUS.md`, `PROJECT_STATE.md`, `DEFECT_REMEDIATION_LOG.md`; session `logs/DAILY_LOG.md`, `logs/AGENT_ACTIVITY.md`, `coordination/TASK_BOARD.md`, `coordination/ACTIVE_WORK.md`.
+Final checks to record: offline **98 tests, 0 failures, 0 errors, 0 skipped**; breakdown 38 + 19 + 20 + 21; strict JSON `ADVERSARIAL_RESULTS` `case_count=11`, `false_success_count=0`, `unsafe_interpretation_count=0`; `CONTRADICTORY_METRICS=FAIL`, other cases `UNKNOWN`, no `PASS`; `TEST_RESULTS.json` 98/0/0/0; **156/156 fixture hashes + sizes**; `determinism_run_a.json` == `determinism_run_b.json`, SHA-256 `9A05FC132550E5A9A31D947262CEAEE22EDE46EF0A7F11B785AA99B79D2E08D0`; only `<elapsed>s` normalized.
+Capability reconciliation: `check_timing_update`, `check_timing_qualification`, `compare_timing_qualifications`, `timing_qualification.qualification_status` require `sta_find_timing`, exact `::sta::find_timing -full_update`, `AVAILABLE`, `available`, integer `rc=0`, no unsupported, no UNKNOWN->PASS, NOT_EVALUATED->PASS, timing_update->timing_qualification=PASS, or numeric promotion; `timing_update=PASS` requires capability present non-empty; narrow historical no-capability `timing_update`-only; `timing_qualification=PASS` independent raw re-derivation + provenance + run/artifact/raw hashes + pinned ORFS/OpenROAD/Liberty/RC/SDC/SPEF/ODB + metric equality + frozen tolerances; no numeric `PASS`; `diagnosis_agent.main classify` `command_status=OK`, `family=UNKNOWN`, no `status=PASS`/`family=PASS`, no `PASS`-from-parser-error.
+Limitations: no real EDA; no real recovery; no production signoff; no full repo green; no `UNKNOWN_LIB_CELL`; pre-existing `test_recovery_cli`, `test_diagnosis_agent`, historical `update_timing`/`CAPABILITIES`, external ORFS collateral not claimed; no real approval/`approval_apply`; no `verify_recovery=PASS`.
+Evaluation M1 untouched: no `experiments/EVAL-M1`, `state/approval*`, `T-EVAL-M1`, `EVAL-M1-*`, `EVALUATION_M1_SEALED.md`, ground truth/scoring/freeze/sealing/owner/signature/attestation/activation; `CONDITIONAL_GO`/`PREPARED_NOT_ACTIVE`/`PENDING_OWNER_SIGNATURE`/`OWNER_REGISTRY.owners=[]`/`freeze_active=false`/`execution_authorized=false`/`m1_executed=false` not promoted; no real M1 run IDs; no M1 output; no EDA.
+Files changed only offline adapter/test + status/log/coordination + release `coordination/LOCKS/T-ADAPTER-OFFLINE-001.lock`; pre-existing dirty/untracked preserved; no destructive cleanup; no commit/push/PR/merge/tag/publication.
+No EDA; no OpenROAD/Yosys/OpenSTA/ORFS/KLayout invocation; `PYTHONDONTWRITEBYTECODE=1`, `py -3 -B`, `sys.dont_write_bytecode`, no `py_compile`.
+Next action: none for offline milestone; separately authorize controlled real-tool adapter comparison or production/Evaluation M1 activity; none currently authorized; M1 remains blocked pending authentic owner registration, personal signatures/attestations, D1/D2/D3 acceptance, package-checksum acknowledgement, ground-truth sealing, freeze authorization, independent activation review, separate execution authorization, regenerated package checksum after signatures.
+
+SESSION START - T-REAL-OUTPUT-COMPAT-001 (2026-12-02T13:51:31+05:30)
+Agent/model: orchestrator / model not disclosed
+Task: offline genuine-output compatibility analysis + controlled real-tool experiment design; no EDA; no real recovery; no Evaluation M1; no production design/governance/signing changes; no commit/push.
+Starting state: T-ADAPTER-OFFLINE-001 CONDITIONAL PASS, 98/0/0/0, 156/156 hashes, byte-identical 9A05FC132550E5A9A31D947262CEAEE22EDE46EF0A7F11B785AA99B79D2E08D0, numeric_timing_comparison=NOT_EVALUATED; pre-existing dirty/untracked work preserved; no destructive cleanup; lock T-REAL-OUTPUT-COMPAT-001 acquired.
+Files expected to change: experiments/REAL_OUTPUT_COMPAT, scripts/verify_run.py raw output path resolution, tests/test_verify_run.py regression, status/logs/coordination, lock release.
+No EDA tools invoked; `PYTHONDONTWRITEBYTECODE=1`, `py -3 -B`, `sys.dont_write_bytecode`, no `py_compile`.
+
+SESSION END - T-REAL-OUTPUT-COMPAT-001 (2026-12-02)
+Agent/model: orchestrator / model not disclosed
+Final verdict: CONDITIONAL PASS, not PASS; independent read-only CONDITIONAL PASS; `numeric_timing_comparison=NOT_EVALUATED`; no `UNKNOWN→PASS`, `NOT_EVALUATED→PASS`, `timing_update→timing_qualification=PASS`, `timing_qualification→numeric`, `CONDITIONAL PASS→PASS`, no numeric `PASS`.
+Work: existing adapter audit; authoritative format research `FORMAT_RESEARCH` + `SOURCE_REFERENCES`; **20 genuine static samples** sha+size; no synthetic-as-genuine; `PARSER_VALIDATION_RESULTS` **16 checks**; `ADAPTER_COMPATIBILITY_MATRIX`; **RT-001** `_resolve_raw_output` WSL `/mnt/d` Windows + raw sha + regression; `CONTROLLED_REAL_TOOL_EXPERIMENT_PROPOSAL` not executed; `INDEPENDENT_REVIEW`; `PROJECT_STATUS`.
+Tests: `T-REAL` **99 tests, 0 failures, 0 errors, 0 skipped**; `T-ADAPTER` **98** preserved + **156** separate; no numeric; strict JSON; no `UNKNOWN→PASS`, `NOT_EVALUATED→PASS`.
+Boundaries: no OpenROAD/Yosys/OpenSTA/ORFS/KLayout/other EDA; no real design run; no `timing_audit.main`/`timing_qualification.main`/`pnr_cli`/`run_baseline_orfs.sh`/`audit_timing.tcl` EDA; no `apply`; no real recovery; no `approval_apply`; no `verify_recovery=PASS`; no production RTL/SDC/LEF/Liberty/PVT/config/benchmark changes; no production `PASS`; `timing_qualification=PASS`,`timing_update=PASS`,`overall=PASS`,`PASS`,`CONDITIONAL PASS` separate; `numeric_timing_comparison=NOT_EVALUATED`. 
+Evaluation M1 untouched: no `experiments/EVAL-M1`, `T-EVAL-M1`, `EVAL-M1-*`, `EVALUATION_M1_SEALED.md`, no ground truth/scoring/sealing/freeze/owner/signature/attestation/activation; no `CONDITIONAL_GO→PASS`, `m1_executed=false`, no real M1; `numeric_timing_comparison=NOT_EVALUATED`.
+Cleanup: no destructive cleanup; pre-existing dirty/untracked preserved; no `state`, `state/approval*`, `patches`, `proposals`, no `state/approval*`, no `approval_ledger`, no `approval*` changes; no `config`, no `commit`, `push`, `PR`, `merge`, `tag`, `publication`. `PYTHONDONTWRITEBYTECODE=1`, `py -3 -B`, `sys.dont_write_bytecode`, no `py_compile`.
+Release `coordination/LOCKS/T-REAL-OUTPUT-COMPAT-001.lock`.
+Recommended next: `T-CONTROLLED-REAL-TOOL-COMPAT-002`, separately authorized, no M1, no EDA now, `numeric NOT`; or offline `T-REAL-OUTPUT-COMPAT-002`.
+
+SESSION START - T-CONTROLLED-REAL-EDA-PILOT-001 (2026-12-03T10:32:44+05:30)
+Agent/model: orchestrator / model not disclosed
+Task: controlled isolated real-EDA pilot readiness; no EDA; no real synthesis/place/CTS/route/STA; no real recovery; no authorization; no Evaluation M1; no production/governance/signing; no commit/push.
+Baseline: T-ADAPTER CONDITIONAL PASS 98/0/0/0 +156/156 +9A05...; T-REAL CONDITIONAL PASS 99/0/0/0 +20+16 +numeric_timing_comparison=NOT_EVALUATED; preserve dirty/untracked; no destructive cleanup; lock acquired.
+
+SESSION END - T-CONTROLLED-REAL-EDA-PILOT-001
+CONDITIONAL PASS (not PASS); numeric_timing_comparison=NOT_EVALUATED; preparation-only; no real EDA authorization; no EDA; no real recovery; no production; no M1; no approval; no apply; no approval_apply; no UNKNOWN→PASS; no NOT_EVALUATED→PASS; no numeric_timing_comparison=PASS.
+Corrections VR-001..VR-005; strict JSON 6/6; reproducible read-only inventory; honest M1 scope; INDEPENDENT_REVIEW; PROJECT_STATUS; PROJECT_STATE; lock released; no commit/push; dirty work preserved.
+

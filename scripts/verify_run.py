@@ -62,12 +62,13 @@ ENDPOINT_REPORTS = ("6_finish.rpt", "5_route_drc.rpt")
 DRT_COUNT_RE = re.compile(r"\[INFO DRT-0199\]\s+Number of violations\s*=\s*(\d+)")
 RCX_RE = re.compile(r"\[INFO RCX-0045\]\s+Extract\s+(\d+)\s+nets")
 UNANNOTATED_RE = re.compile(r"Found\s+(\d+)\s+unannotated drivers")
-CLOCK_PERIOD_RE = re.compile(r"period_min\s*=\s*([0-9.]+|inf)\s*fmax\s*=\s*(\S+)")
-WORST_SLACK_RE = re.compile(r"worst slack max\s+(-?[0-9.]+)")
+NUMBER = r"(?:[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)"
+CLOCK_PERIOD_RE = re.compile(rf"period_min\s*=\s*({NUMBER}|inf)\s*fmax\s*=\s*(\S+)")
+WORST_SLACK_RE = re.compile(rf"worst slack max\s+({NUMBER})(?=\s|$)")
 SETUP_RE = re.compile(r"setup violation count\s+(\d+)")
 HOLD_RE = re.compile(r"hold violation count\s+(\d+)")
-TNS_RE = re.compile(r"tns max\s+(-?[0-9.]+)")
-WNS_RE = re.compile(r"wns max\s+(-?[0-9.]+)")
+TNS_RE = re.compile(rf"tns max\s+({NUMBER})(?=\s|$)")
+WNS_RE = re.compile(rf"wns max\s+({NUMBER})(?=\s|$)")
 
 
 def sha256_file(path: Path) -> str:
@@ -78,6 +79,15 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _float_text(value: str) -> float | None:
+    """Return a finite numeric value or None for malformed/non-finite text."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) else None
+
+
 def audit_binding_error(view: RunView, audit: dict[str, Any]) -> str | None:
     """Return a reason why an audit cannot be applied to this run, else None."""
     if not isinstance(audit, dict):
@@ -86,7 +96,7 @@ def audit_binding_error(view: RunView, audit: dict[str, Any]) -> str | None:
         return f"unsupported audit schema {audit.get('schema')!r}"
     if audit.get("audit_complete") is not True:
         return "audit is incomplete or has failed sections"
-    if audit.get("returncode") != 0:
+    if not isinstance(audit.get("returncode"), int) or isinstance(audit.get("returncode"), bool) or audit.get("returncode") != 0:
         return "audit tool return code is nonzero"
     if audit.get("section_errors"):
         return "audit records SECTION_ERROR entries"
@@ -111,6 +121,8 @@ def audit_binding_error(view: RunView, audit: dict[str, Any]) -> str | None:
         hits = sorted(view.run_dir.rglob(name))
         if not want or not hits:
             return f"audit has no bound hash for {name}"
+        if len(hits) != 1:
+            return f"multiple {name} artifacts are ambiguous"
         if sha256_file(hits[0]) != str(want).lower():
             return f"{name} hash does not match the audit binding"
     return None
@@ -124,6 +136,42 @@ def load_tolerances() -> dict[str, Any] | None:
     except (ValueError, OSError):
         return None
     return doc.get("comparison") if isinstance(doc, dict) else None
+
+
+def _resolve_raw_output(raw_value: Any, view: RunView,
+                        raw_output_sha256: Any = None) -> Path:
+    """Resolve recorded raw-output location without rewriting its provenance.
+
+    Records may have been produced in WSL while verification runs on Windows
+    (for example, ``/mnt/d/SattvaRoute_publish/...``). Try the literal path,
+    repository-relative paths, WSL mount paths, and finally a hash-matching
+    recorded file with the same name. Resolution never changes q['raw_output']
+    or weakens the caller's raw-output SHA-256 check.
+    """
+    raw = Path(str(raw_value or ""))
+    candidates: list[Path] = [raw]
+    if not raw.is_absolute():
+        candidates.extend((ROOT / raw, view.run_dir / raw))
+    posix = raw.as_posix()
+    mount = re.match(r"^/mnt/([a-zA-Z])/(.+)$", posix)
+    if mount:
+        candidates.append(Path(f"{mount.group(1).upper()}:/{mount.group(2)}"))
+    drive = re.match(r"^/([a-zA-Z])/(.+)$", posix)
+    if drive:
+        candidates.append(Path(f"{drive.group(1).upper()}:/{drive.group(2)}"))
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+
+    wanted_hash = str(raw_output_sha256 or "").lower()
+    if wanted_hash and raw.name:
+        for base in (view.run_dir, ROOT / "evidence"):
+            if not base.is_dir():
+                continue
+            for candidate in sorted(base.rglob(raw.name)):
+                if candidate.is_file() and sha256_file(candidate) == wanted_hash:
+                    return candidate
+    return raw
 
 
 def qualification_binding_error(view: RunView, q: dict[str, Any]) -> str | None:
@@ -195,10 +243,12 @@ def qualification_binding_error(view: RunView, q: dict[str, Any]) -> str | None:
         path = first(name)
         if not path:
             return f"qualification artifact missing in run: {name}"
+        if len(view.find(view.run_dir, name)) != 1:
+            return f"multiple {name} artifacts are ambiguous"
         if sha256_file(path) != str(binding.get(field)).lower():
             return f"qualification artifact hash mismatch: {name}"
 
-    raw = Path(str(q.get("raw_output") or ""))
+    raw = _resolve_raw_output(q.get("raw_output"), view, binding.get("raw_output_sha256"))
     if not raw.is_file():
         return "qualification raw output missing"
     if sha256_file(raw) != str(binding.get("raw_output_sha256")).lower():
@@ -209,6 +259,17 @@ def qualification_binding_error(view: RunView, q: dict[str, Any]) -> str | None:
         if marker not in raw_text:
             return f"qualification raw output lacks {marker!r}"
     return None
+
+
+def _metric_equal(value: Any, recorded: Any, name: str) -> bool:
+    if isinstance(value, bool) or isinstance(recorded, bool):
+        return False
+    if isinstance(value, (int, float)) and isinstance(recorded, (int, float)):
+        try:
+            return math.isfinite(float(value)) and math.isfinite(float(recorded)) and float(value) == float(recorded)
+        except (TypeError, ValueError, OverflowError):
+            return False
+    return value == recorded
 
 
 def check_timing_qualification(view: RunView, q: dict[str, Any] | None) -> Check:
@@ -231,11 +292,14 @@ def check_timing_qualification(view: RunView, q: dict[str, Any] | None) -> Check
         return Check("timing_qualification", UNKNOWN,
                      f"timing capability {cap.get('status')!r}; missing capability stays UNKNOWN")
     cap_inv = str(cap.get("invocation") or "")
-    if cap.get("id") != "sta_find_timing" or "::sta::find_timing" not in cap_inv \
-            or "-full_update" not in cap_inv:
+    if cap.get("id") != "sta_find_timing" or cap_inv != "::sta::find_timing -full_update":
         return Check("timing_qualification", FAIL,
                      "capability identity/invocation is not the supported STA update")
-    raw_text = read_text(Path(str(q.get("raw_output") or "")))
+    if not isinstance(cap.get("rc"), int) or isinstance(cap.get("rc"), bool) or cap.get("rc") != 0:
+        return Check("timing_qualification", UNKNOWN, "timing capability return code is not zero")
+    raw_path = _resolve_raw_output(
+        q.get("raw_output"), view, (q.get("binding") or {}).get("raw_output_sha256"))
+    raw_text = read_text(raw_path)
     for marker in ("CAPABILITY_AVAILABLE sta_find_timing", "SECTION_OK TIMING_UPDATE",
                    "AUDIT_STATUS OK errors=0", "===== AUDIT_DONE ====="):
         if marker not in raw_text:
@@ -245,24 +309,53 @@ def check_timing_qualification(view: RunView, q: dict[str, Any] | None) -> Check
     numeric = ("wns", "tns", "worst_slack_max", "worst_slack_min", "clock_period")
     for name in numeric:
         value = metrics.get(name)
-        if not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or _float_text(value) is None:
             return Check("timing_qualification", UNKNOWN,
                          f"metric {name} missing or non-finite")
         if name != "clock_period" and float(value) < 0:
             return Check("timing_qualification", FAIL,
                          f"metric {name} is negative with status PASS")
+        if name == "clock_period" and float(value) <= 0:
+            return Check("timing_qualification", UNKNOWN, "metric clock_period is not positive")
     for name in ("unconstrained_paths", "unannotated_drivers",
                  "partially_unannotated_drivers"):
         value = metrics.get(name)
-        if not isinstance(value, int):
+        if isinstance(value, bool) or not isinstance(value, int):
             return Check("timing_qualification", UNKNOWN,
                          f"metric {name} missing or non-integer")
         if value != 0:
             return Check("timing_qualification", FAIL, f"{name} present")
     paths = metrics.get("timing_paths")
-    if not isinstance(paths, int) or paths < 1:
+    if isinstance(paths, bool) or not isinstance(paths, int) or paths < 1:
         return Check("timing_qualification", UNKNOWN,
                      "timing path coverage missing or insufficient")
+
+    # Re-derive structured metrics from recorded raw output for full audit
+    # streams. A caller cannot forge PASS or edit metrics plus recompute a hash
+    # without making the raw evidence semantically inconsistent.
+    if "===== LIBERTY =====" in raw_text or "===== TIMING_UPDATE =====" in raw_text:
+        import timing_audit as _ta
+        import timing_qualification as _tq
+        recorded = _ta.parse(raw_text)
+        recorded_metrics = _tq.normalized_metrics(raw_text, recorded)
+        recorded_capability = _tq.capability_block(recorded)
+        recorded_status = _tq.qualification_status(recorded, recorded_metrics, recorded_capability, 0)
+        if recorded_status == FAIL:
+            return Check("timing_qualification", FAIL, "recorded raw output itself yields FAIL")
+        if recorded_status != PASS:
+            return Check("timing_qualification", UNKNOWN, "recorded raw output itself yields UNKNOWN")
+        for name in _tq.METRICS:
+            if not _metric_equal(metrics.get(name), recorded_metrics.get(name), name):
+                return Check("timing_qualification", FAIL,
+                             f"normalized metric {name} disagrees with recorded raw output")
+        if (cap.get("id") != recorded_capability.get("id")
+                or cap.get("invocation") != recorded_capability.get("invocation")
+                or cap.get("status") != recorded_capability.get("status")):
+            return Check("timing_qualification", FAIL, "capability disagrees with recorded raw output")
+    actual_run = view.run.get("run_id") or view.run_dir.name
+    raw_run_ids = re.findall(r"^(?:RUN_ID|SYNTHETIC_RUN_ID)\s+(\S+)\s*$", raw_text, re.M)
+    if any(run_id != actual_run for run_id in raw_run_ids):
+        return Check("timing_qualification", FAIL, "raw output run identifier does not match run")
     return Check("timing_qualification", PASS,
                  f"engine={cap.get('id')}; wns={metrics['wns']}; tns={metrics['tns']}; "
                  f"slack={metrics['worst_slack_max']}; period={metrics['clock_period']}")
@@ -270,16 +363,15 @@ def check_timing_qualification(view: RunView, q: dict[str, Any] | None) -> Check
 
 def sdc_period(view: RunView) -> float | None:
     """Read the executed final SDC clock period, not an intermediate file."""
-    for sdc in sorted(view.run_dir.rglob("6_final.sdc")):
-        m = re.search(r"create_clock\b[^;]*?-period\s+([0-9.eE+-]+)",
-                      read_text(sdc))
-        if m:
-            try:
-                value = float(m.group(1))
-            except ValueError:
-                return None
-            return value if math.isfinite(value) else None
-    return None
+    sources = sorted(view.run_dir.rglob("6_final.sdc"))
+    if len(sources) != 1:
+        return None
+    sdc = sources[0]
+    match = re.search(rf"create_clock\b[^;]*?-period\s+({NUMBER})(?=\s|$|;)", read_text(sdc))
+    if not match:
+        return None
+    value = _float_text(match.group(1))
+    return value if value is not None and value > 0 else None
 
 
 def read_text(path: Path) -> str:
@@ -344,12 +436,14 @@ def check_execution(view: RunView) -> Check:
     missing_logs = [s["stage"] for s in stages
                     if not (view.evidence / f"stage_{s['stage']}.log").is_file()]
     rc = view.run.get("overall_rc")
-    failed = [s for s in stages if int(s.get("rc", 1)) != 0]
+    def rc_zero(value: Any) -> bool:
+        return not isinstance(value, bool) and isinstance(value, int) and value == 0
+    failed = [s for s in stages if not rc_zero(s.get("rc", 1))]
     if missing_logs:
         return Check("execution", FAIL,
                      f"stage logs missing for {missing_logs}",
                      [str(view.evidence)])
-    if rc != 0:
+    if not rc_zero(rc):
         return Check("execution", FAIL,
                      f"overall_rc={rc}; first_failed_stage="
                      f"{view.run.get('first_failed_stage')}",
@@ -370,11 +464,14 @@ def check_artifacts(view: RunView) -> Check:
     found: dict[str, int] = {}
     missing: list[str] = []
     empty: list[str] = []
+    ambiguous: list[str] = []
     for name in ENDPOINT_ARTIFACTS:
         hits = [p for p in view.find(view.results, name) if p.is_file()]
         if not hits:
             missing.append(name)
             continue
+        if len(hits) != 1:
+            ambiguous.append(name)
         found[name] = max(p.stat().st_size for p in hits)
         if found[name] == 0:
             empty.append(name)
@@ -383,6 +480,8 @@ def check_artifacts(view: RunView) -> Check:
         if not hits:
             missing.append(name)
         else:
+            if len(hits) != 1:
+                ambiguous.append(name)
             found[name] = max(p.stat().st_size for p in hits)
 
     evidence = [str(p) for p in view.results.rglob("*") if p.is_file()][:5]
@@ -393,6 +492,8 @@ def check_artifacts(view: RunView) -> Check:
     if empty:
         return Check("artifacts", FAIL, f"zero-byte endpoint artifacts: {empty}",
                      evidence)
+    if ambiguous:
+        return Check("artifacts", UNKNOWN, f"multiple endpoint artifacts are ambiguous: {ambiguous}", evidence)
     # A zero-byte DRC report is legitimate only when routing proves zero
     # violations; that correlation is enforced in check_routing().
     return Check("artifacts", PASS,
@@ -469,75 +570,82 @@ def check_routing(view: RunView) -> Check:
 # 4. timing
 # --------------------------------------------------------------------------
 def check_timing(view: RunView, audit: dict[str, Any] | None) -> Check:
-    report = view.find(view.reports, "6_finish.rpt")
-    if not report:
+    reports = view.find(view.reports, "6_finish.rpt")
+    if not reports:
         return Check("timing", UNKNOWN, "6_finish.rpt missing")
-    text = read_text(report[0])
+    if len(reports) != 1:
+        return Check("timing", UNKNOWN, "multiple 6_finish.rpt reports are ambiguous", [str(p) for p in reports])
+    report = reports[0]
+    text = read_text(report)
     setup = SETUP_RE.search(text)
     hold = HOLD_RE.search(text)
     worst = WORST_SLACK_RE.search(text)
     period = CLOCK_PERIOD_RE.search(text)
-    if not (setup and hold and worst and period):
+    wns_match = WNS_RE.search(text)
+    tns_match = TNS_RE.search(text)
+    if not (setup and hold and worst and period and wns_match and tns_match):
         return Check("timing", UNKNOWN,
-                     "6_finish.rpt lacks one of setup/hold/worst-slack/period_min; "
-                     "unrecognized format is not zero violations",
-                     [str(report[0])])
+                     "6_finish.rpt lacks setup/hold/worst-slack/period_min/wns/tns; "
+                     "unrecognized or missing format is not zero violations",
+                     [str(report)])
     if audit is None:
         return Check("timing", UNKNOWN,
                      "no timing-unit audit supplied; numeric values cannot be "
-                     "attributed to a unit or corner", [str(report[0])])
+                     "attributed to a unit or corner", [str(report)])
     units = audit.get("units") or {}
     if not units.get("time"):
         return Check("timing", UNKNOWN,
                      "timing audit has no time unit; refusing to interpret numbers",
-                     [str(report[0])])
+                     [str(report)])
     clock_period_file = view.find(view.results, "clock_period.txt")
     declared = None
-    if clock_period_file:
-        try:
-            raw = float(read_text(clock_period_file[0]).strip())
-            declared = raw if math.isfinite(raw) else None
-        except ValueError:
-            declared = None
+    if len(clock_period_file) == 1:
+        declared = _float_text(read_text(clock_period_file[0]).strip())
+    elif len(clock_period_file) > 1:
+        return Check("timing", UNKNOWN, "multiple clock_period.txt files are ambiguous", [str(p) for p in clock_period_file])
     executed = (audit.get("clock") or {}).get("period")
-    if not isinstance(executed, (int, float)) or not math.isfinite(float(executed)):
+    executed_number = _float_text(executed)
+    if (isinstance(executed, bool) or not isinstance(executed, (int, float))
+            or executed_number is None or executed_number <= 0):
         return Check("timing", UNKNOWN,
-                     "timing audit has no finite clock period; non-finite/missing "
-                     "clock values cannot bypass target comparison", [str(report[0])])
+                     "timing audit has no finite positive clock period; non-finite/missing "
+                     "clock values cannot bypass target comparison", [str(report)])
     sdc = sdc_period(view)
     if sdc is None:
         return Check("timing", UNKNOWN,
-                     "executed 6_final.sdc clock period missing or non-finite",
-                     [str(report[0])])
+                     "executed 6_final.sdc clock period missing, non-finite, non-positive, or ambiguous",
+                     [str(report)])
+    slack = _float_text(worst.group(1))
+    period_min = _float_text(period.group(1))
+    wns = _float_text(wns_match.group(1))
+    tns = _float_text(tns_match.group(1))
+    if slack is None or period_min is None or wns is None or tns is None:
+        return Check("timing", UNKNOWN, "non-finite or malformed timing value", [str(report)])
     detail = (f"units={units.get('time')}; sdc_period={sdc}; "
               f"clock_period.txt={declared}; audit_clock_period={executed}; "
-              f"worst_slack={worst.group(1)}; "
+              f"worst_slack={worst.group(1)}; wns={wns_match.group(1)}; tns={tns_match.group(1)}; "
               f"period_min={period.group(1)} fmax={period.group(2)}; "
               f"setup={setup.group(1)} hold={hold.group(1)}")
-    if abs(sdc - float(executed)) > 1e-9:
+    if abs(sdc - executed_number) > 1e-9:
         return Check("timing", FAIL,
                      detail + "; audit clock differs from the executed SDC",
-                     [str(report[0])])
-    if declared is None:
+                     [str(report)])
+    if declared is None or declared <= 0:
         return Check("timing", UNKNOWN,
-                     detail + "; clock_period.txt missing/non-finite; no silent skip",
-                     [str(report[0])])
+                     detail + "; clock_period.txt missing/non-finite/non-positive; no silent skip",
+                     [str(report)])
     if abs(declared - sdc) > 1e-9:
         return Check("timing", FAIL,
                      detail + "; recorded clock differs from executed SDC",
-                     [str(report[0])])
-    slack = float(worst.group(1))
-    if not math.isfinite(slack) or not math.isfinite(float(period.group(1))):
-        return Check("timing", UNKNOWN, detail + "; non-finite report value",
-                     [str(report[0])])
+                     [str(report)])
     if int(setup.group(1)) != 0 or int(hold.group(1)) != 0:
         return Check("timing", FAIL, detail + "; reported violations nonzero",
-                     [str(report[0])])
-    if slack < 0:
-        return Check("timing", FAIL, detail + "; negative worst slack",
-                     [str(report[0])])
+                     [str(report)])
+    if slack < 0 or wns < 0 or tns < 0:
+        return Check("timing", FAIL, detail + "; negative slack/wns/tns or contradictory timing metrics",
+                     [str(report)])
     return Check("timing", PASS, detail + "; declared checks met at the executed target",
-                 [str(report[0])])
+                 [str(report)])
 
 
 def check_timing_coverage(audit: dict[str, Any] | None) -> Check:
@@ -549,12 +657,15 @@ def check_timing_coverage(audit: dict[str, Any] | None) -> Check:
     if unconstrained is None:
         return Check("timing_coverage", UNKNOWN,
                      "audit does not record unconstrained endpoints")
+    if isinstance(unconstrained, bool) or not isinstance(unconstrained, int):
+        return Check("timing_coverage", UNKNOWN, "unconstrained endpoint count is not an integer")
     detail = (f"inputs={cov.get('input_ports')} outputs={cov.get('output_ports')} "
               f"registers={cov.get('registers')} clocks={cov.get('clocks')} "
               f"unconstrained={unconstrained}")
-    if int(unconstrained) != 0:
+    if unconstrained != 0:
         return Check("timing_coverage", FAIL, detail + "; unconstrained endpoints present")
-    if not cov.get("registers"):
+    registers = cov.get("registers")
+    if isinstance(registers, bool) or not isinstance(registers, int) or registers <= 0:
         return Check("timing_coverage", FAIL,
                      detail + "; no sequential endpoints, so timing closure is not "
                      "demonstrated by this design")
@@ -585,7 +696,9 @@ def check_parasitics(view: RunView, audit: dict[str, Any] | None) -> Check:
     if unannotated is None:
         return Check("extraction", UNKNOWN,
                      "audit does not record parasitic annotation coverage")
-    if int(unannotated) != 0:
+    if isinstance(unannotated, bool) or not isinstance(unannotated, int):
+        return Check("extraction", UNKNOWN, "unannotated driver count is not an integer")
+    if unannotated != 0:
         return Check("extraction", FAIL,
                      f"{unannotated} unannotated drivers after reading SPEF",
                      [str(spef[0])])
@@ -606,9 +719,17 @@ def check_timing_update(audit: dict[str, Any] | None) -> Check:
                          "legacy audit records unsupported timing commands")
         return Check("timing_update", PASS, "legacy audit has no unsupported sections")
     cap = audit.get("capability") or {}
-    if cap and cap.get("status") != "AVAILABLE":
-        return Check("timing_update", UNKNOWN,
-                     f"audit capability {cap.get('status')!r}; missing capability stays UNKNOWN")
+    if "capability" in audit:
+        if cap.get("status") != "AVAILABLE":
+            return Check("timing_update", UNKNOWN,
+                         f"audit capability {cap.get('status')!r}; missing capability stays UNKNOWN")
+        invocation = str(cap.get("invocation") or "")
+        if (cap.get("id") != "sta_find_timing"
+                or invocation != "::sta::find_timing -full_update"
+                or not isinstance(cap.get("rc"), int) or isinstance(cap.get("rc"), bool)
+                or cap.get("rc") != 0):
+            return Check("timing_update", UNKNOWN,
+                         "supported timing capability id/invocation/return code is not established")
     if unsupported:
         names = ", ".join(str(row.get("section")) for row in unsupported)
         return Check("timing_update", UNKNOWN,
@@ -716,8 +837,7 @@ def compare_timing_qualifications(baseline_q: dict[str, Any] | None,
     for label, q in (("baseline", baseline_q), ("recovery", recovery_q)):
         cap = q.get("capability") or {}
         inv = str(cap.get("invocation") or "")
-        if cap.get("id") != "sta_find_timing" or "::sta::find_timing" not in inv \
-                or "-full_update" not in inv:
+        if cap.get("id") != "sta_find_timing" or inv != "::sta::find_timing -full_update":
             return Check("numeric_timing_comparison", FAIL,
                          f"{label} capability identity/invocation is not the supported STA update")
     reasons = []
@@ -737,16 +857,18 @@ def compare_timing_qualifications(baseline_q: dict[str, Any] | None,
     for key, limit in (("wns", "wns_abs"), ("tns", "tns_abs"),
                        ("worst_slack_max", "worst_slack_abs")):
         bv, rv = b.get(key), r.get(key)
-        if not isinstance(bv, (int, float)) or not isinstance(rv, (int, float)) \
-                or not math.isfinite(float(bv)) or not math.isfinite(float(rv)):
+        if isinstance(bv, bool) or isinstance(rv, bool) \
+                or not isinstance(bv, (int, float)) or not isinstance(rv, (int, float)) \
+                or _float_text(bv) is None or _float_text(rv) is None:
             return Check("numeric_timing_comparison", UNKNOWN,
                          f"metric {key} missing or non-finite")
         bound = float(tol.get(limit, 0.0))
         if abs(float(rv) - float(bv)) > bound:
             bad.append(f"{key} {bv}->{rv} exceeds {bound}")
     bperiod, rperiod = b.get("clock_period"), r.get("clock_period")
-    if not isinstance(bperiod, (int, float)) or not isinstance(rperiod, (int, float)) \
-            or not math.isfinite(float(bperiod)) or not math.isfinite(float(rperiod)):
+    if isinstance(bperiod, bool) or isinstance(rperiod, bool) \
+            or not isinstance(bperiod, (int, float)) or not isinstance(rperiod, (int, float)) \
+            or _float_text(bperiod) is None or _float_text(rperiod) is None:
         return Check("numeric_timing_comparison", UNKNOWN, "clock period missing or non-finite")
     if abs(float(rperiod) - float(bperiod)) > float(tol.get("clock_period_abs", 0.0)):
         bad.append(f"clock period {bperiod}->{rperiod} changed")
@@ -755,13 +877,13 @@ def compare_timing_qualifications(baseline_q: dict[str, Any] | None,
                        ("partially_unannotated_drivers", "partially_unannotated_drivers_max")):
         for label, metrics in (("baseline", b), ("recovery", r)):
             value = metrics.get(key)
-            if not isinstance(value, int):
+            if isinstance(value, bool) or not isinstance(value, int):
                 return Check("numeric_timing_comparison", UNKNOWN,
                              f"{label} count {key} missing")
             if value > int(tol.get(limit, 0)):
                 bad.append(f"{label} {key}={value} exceeds {limit}")
     paths = r.get("timing_paths")
-    if not isinstance(paths, int) or paths < int(tol.get("timing_paths_min", 1)):
+    if isinstance(paths, bool) or not isinstance(paths, int) or paths < int(tol.get("timing_paths_min", 1)):
         return Check("numeric_timing_comparison", UNKNOWN, "timing path coverage insufficient")
     if bad:
         return Check("numeric_timing_comparison", FAIL, "; ".join(bad))

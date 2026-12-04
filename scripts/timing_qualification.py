@@ -59,7 +59,7 @@ def sha256(path: Path) -> str:
 def finite(value: Any) -> float | None:
     try:
         number = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
     return number if math.isfinite(number) else None
 
@@ -164,8 +164,8 @@ def capability_block(parsed: dict[str, Any]) -> dict[str, Any]:
     status = declared.get("status") if declared.get("status") in (
         "AVAILABLE", "UNAVAILABLE") else "UNKNOWN"
     return {
-        "id": CAPABILITY_ID,
-        "invocation": CAPABILITY_INVOCATION,
+        "id": declared.get("id") or CAPABILITY_ID,
+        "invocation": declared.get("invocation") or CAPABILITY_INVOCATION,
         "available": status == "AVAILABLE",
         "rc": declared.get("rc") if status != "UNKNOWN" else None,
         "status": status,
@@ -174,19 +174,41 @@ def capability_block(parsed: dict[str, Any]) -> dict[str, Any]:
 
 def qualification_status(parsed: dict[str, Any], metrics: dict[str, Any],
                          capability: dict[str, Any], returncode: int) -> str:
-    if (returncode != 0 or not parsed.get("audit_complete")
-            or parsed.get("section_errors") or capability["status"] != "AVAILABLE"):
+    if (isinstance(returncode, bool) or not isinstance(returncode, int) or returncode != 0
+            or not parsed.get("audit_complete") or parsed.get("schema") != ta.AUDIT_SCHEMA
+            or parsed.get("section_errors") or parsed.get("unsupported_sections")
+            or capability.get("status") != "AVAILABLE" or capability.get("available") is not True
+            or isinstance(capability.get("rc"), bool) or not isinstance(capability.get("rc"), int)
+            or capability.get("rc") != 0
+            or capability.get("id") != CAPABILITY_ID
+            or capability.get("invocation") != CAPABILITY_INVOCATION):
         return "UNKNOWN"
     for name in METRICS:
         value = metrics.get(name)
         if value is None:
             return "UNKNOWN"
-        if isinstance(value, float) and not math.isfinite(value):
-            return "UNKNOWN"
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             return "UNKNOWN"
+        try:
+            if not math.isfinite(float(value)):
+                return "UNKNOWN"
+        except (TypeError, ValueError, OverflowError):
+            return "UNKNOWN"
+    periods = parsed.get("period_min") or {}
+    reg_period = (periods.get("reg_to_reg") or {}).get("period_min")
+    including_period = (periods.get("including_ports") or {}).get("period_min")
+    def invalid_period(v: Any) -> bool:
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0:
+            return True
+        try:
+            return not math.isfinite(float(v))
+        except (TypeError, ValueError, OverflowError):
+            return True
+    if any(invalid_period(v) for v in (reg_period, including_period)):
+        return "UNKNOWN"
     if (metrics["wns"] < 0 or metrics["tns"] < 0
             or metrics["worst_slack_max"] < 0 or metrics["worst_slack_min"] < 0
+            or metrics["clock_period"] <= 0
             or metrics["unconstrained_paths"] > 0
             or metrics["unannotated_drivers"] > 0
             or metrics["partially_unannotated_drivers"] > 0
@@ -249,10 +271,50 @@ def build_record(*, run: Path, results: Path, platform: Path, macro_lib: str,
     capability = capability_block(parsed)
     metrics = normalized_metrics(raw, parsed)
     status = qualification_status(parsed, metrics, capability, returncode)
+
+    # A qualification record is itself a provenance claim. Do not emit PASS
+    # when any required pinned identity or source artifact is absent/mismatched;
+    # downstream verification must not have to rescue an under-bound record.
+    pinned_orfs_revision = UNKNOWN
+    expected_tool_sha256 = UNKNOWN
+    pinned_platform: dict[str, str] = {}
+    try:
+        cfg = mf.load(manifest_path)
+        pinned_orfs_revision = (cfg.get("orfs") or {}).get("revision") or UNKNOWN
+        expected_tool_sha256 = ((cfg.get("tools") or {}).get("openroad") or {}).get("expected_sha256") or UNKNOWN
+        pinned_platform = (mf.profile(cfg, profile).get("platform_files") or {}) if profile != UNKNOWN else {}
+    except (KeyError, ValueError, OSError, json.JSONDecodeError):
+        pass
+    # use actual captured values explicitly (keeps malformed/unknown values closed)
+    actual_orfs_revision = orfs_rev
+    actual_tool = tool
+    actual_binding = binding
+    provenance_ok = (
+        profile != UNKNOWN and fingerprint != UNKNOWN and run_id != UNKNOWN
+        and actual_orfs_revision != UNKNOWN
+        and actual_orfs_revision == pinned_orfs_revision
+        and actual_tool.get("id") == "openroad"
+        and actual_tool.get("version") == "bazel-nostamp"
+        and actual_tool.get("exe_sha256") not in (None, UNKNOWN)
+        and actual_tool.get("exe_sha256") == expected_tool_sha256
+        and bool(actual_tool.get("invocation"))
+        and actual_binding.get("orfs_revision") == actual_orfs_revision
+        and actual_binding.get("design_fingerprint") == fingerprint
+        and actual_binding.get("tool", {}).get("exe_sha256") == expected_tool_sha256
+        and all(actual_binding.get(field) not in (None, UNKNOWN, "") for field in (
+            "sdc_sha256", "spef_sha256", "odb_sha256", "raw_output_sha256",
+            "liberty_std_sha256", "liberty_macro_sha256", "rc_set_sha256", "rcx_rules_sha256"))
+        and actual_binding.get("liberty_std_sha256") == pinned_platform.get("lib/" + STD_LIB)
+        and actual_binding.get("liberty_macro_sha256") == pinned_platform.get("lib/" + macro_lib)
+        and actual_binding.get("rc_set_sha256") == pinned_platform.get("setRC.tcl")
+        and actual_binding.get("rcx_rules_sha256") == pinned_platform.get("rcx_patterns.rules")
+    )
+    if status == "PASS" and not provenance_ok:
+        status = UNKNOWN
     if (returncode != 0 or not parsed.get("audit_complete")
             or parsed.get("section_errors")
             or profile == UNKNOWN or fingerprint == UNKNOWN):
-        status = "UNKNOWN"
+        status = UNKNOWN
     return {
         "schema": SCHEMA,
         "run_id": run_id,
