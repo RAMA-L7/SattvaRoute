@@ -1,0 +1,74 @@
+{
+  "operator_package_manifest": {
+    "created": "2026-12-08T23:21:00+05:30",
+    "package_directory": "D:\\SattvaRoute_publish\\diagnostics\\D015\\experiment_A_v2_execution\\operator_package",
+    "files": {
+      "run_experiment.ps1": "D19CF24D58C0596C909186303342019DB281F39C58A9EA3A34CA482F518A5287",
+      "verify_results.ps1": "557E1508D47AC188FCE5B8357BE2C2F6E88E1D9BBEF563D8480F7CCF95B36146",
+      "classification_rules.json": "02199CF918351B96593AAE490EF906F60B1DC5A193B35F01436AFC3E238B5313",
+      "OPERATOR_INSTRUCTIONS.md": "D975BECCFC5DCE5789459F8418C1885840E73FEE26B56B978FD04A02F02F55AC",
+      "evidence_manifest_TEMPLATE.json": "243F6206A1E4E95175EAEF699AA3A513F7D33B5497A54D11F624EC69B53BF2E7",
+      "RESULT_REPORT_TEMPLATE.md": "528F49142442C95A629B6F8D93C3476EC84E1B1D11DD2F40295DF55F0B4498DB",
+      "POST_EXECUTION_REVIEW_TEMPLATE.md": "BEA9D8D59735175972354557975EEDEA9D6DBA90A19A48699087611F7378B8CC",
+      "ROLLBACK.ps1": "461F4C90A6C04251D2372A2105ED5B96D0C3A10F489C4FBF53F60D5578B644B5"
+    },
+    "directories": {
+      "inputs/": "Pending — operator to copy variant LEF and D-014 patch application files per run_experiment.ps1",
+      "sandbox/": "Pending — OpenROAD will populate during execution per run_experiment.ps1",
+      "evidence/": "Pending — operator to capture all evidence artifacts per run_experiment.ps1 and verify_results.ps1",
+      "logs/": "Pending — OpenROAD console output and diagnostics per run_experiment.ps1",
+      "reports/": "Pending — operator to fill RESULT_REPORT_TEMPLATE.md and POST_EXECUTION_REVIEW_TEMPLATE.md after execution",
+      "manifests/": "Pending — operator_package_manifest.json and evidence_manifest.json per run_experiment.ps1 and verify_results.ps1",
+      "rollback/": "Pending — for evidence preservation if ROLLBACK.ps1 needed"
+    },
+    "authorization": {
+      "decision_id": "D-015",
+      "experiment_id": "D015_EXPERIMENT_A_V2",
+      "request_id": "GATE2-D015-EXPA-v2-20261208-001",
+      "owner_approval_token": "GATE2-D015-EXPA-V2-20261208-OWNER-001",
+      "approval_type": "Fresh, single-use, non-reusable",
+      "approval_timestamp": "2026-12-08T22:30:00+05:30",
+      "expiry": "2026-12-31T23:59:59Z",
+      "status": "ACTIVE — owner has approved execution; operator executes under this authorization"
+    },
+    "preflight_checks": {
+      "total": 9,
+      "passed": 0,
+      "failed": 0,
+      "status": "Awaiting operator execution — all checks must pass before OpenROAD runs"
+    },
+    "approved_artifact_hashes": {
+      "original_lef_sha256": "F1C18877C27152BC81DCE3BFA76308F29C9FAA54047DE4AC5A3F7D160B4BBA31",
+      "variant_lef_sha256": "222EFC715DC7095E603C15AAF3709CB616DC4BE658FCAAABCFD55C0CDBF9A9BE",
+      "reconstructed_d014_patch_sha256": "34F8A15077E9842D327BDD17B0054113CCBED5308B15D8BE3BA95653DD5D0537",
+      "d014_status": "RECONSTRUCTED_NOT_ORIGINAL_OWNER_APPROVED"
+    },
+    "allowed_actions": [
+      "Execute the minimum isolated OpenROAD pin-access/DRT validation for D-015 Experiment A V2 using sram_x4x4x1_obs_restr.lef in a confined sandbox",
+      "Capture all evidence artifacts per the operator package framework",
+      "Record all SHA-256 hashes in operator_package_manifest.json",
+      "Run post-execution verification per verify_results.ps1",
+      "Classify result per classification_rules.json",
+      "Quarantine sandbox artifacts after evidence preservation per ROLLBACK.ps1"
+    ],
+    "prohibited_actions": [
+      "Modify original LEF sram_x4x4x1.lef in benchmark/design/sattva_sram/macro/",
+      "Modify any file outside operator_package/ without explicit authorization",
+      "Execute OpenROAD without fresh Gate 2 owner authorization (ACTIVE_FRESH)",
+      "Propagate sandbox results into the production design or baseline flow",
+      "Apply the variant LEF or reconstructed D-014 outside the sandbox",
+      "Claim production readiness, functional correctness, DRC/LVS signoff, or timing signoff",
+      "Retry after failure, timeout, crash, or inconclusive result without fresh owner authorization",
+      "Reuse this approval for any other experiment or modified package",
+      "Claim signoff or production readiness of any kind",
+      "Propagate results into production artifacts",
+      "Alter the approved package after this authorization",
+      "Exceed resource limits: 4 CPU threads, 4 GB memory target, 100 MB disk, 30-minute timeout"
+    ],
+    "execution_status": "NOT_EXECUTED",
+    "result_classification": "PENDING_OPERATOR_EXECUTION",
+    "rollback_reference": "ROLLBACK.ps1 — preserves evidence, quarantines sandbox, verifies original/variant LEF/D-014 hashes remain unchanged, marks approval consumed or expired, prevents reuse",
+    "evidence_retention_policy": "All artifacts in D:\\SattvaRoute_publish\\diagnostics\\D015\\experiment_A_v2_execution\\operator_package\\ retained for minimum 90 days. Original repository artifacts unchanged and retained indefinitely. SHA-256 hashes permanent record. Archive directory created per resource_and_safety_limits_v2.md on experiment completion. EVIDENCE_CHAIN_CORRECTION_001 retained permanently as audit record. D-014 patch content verified and documented in classification_rules.json. Gate 2 request manifests retained permanently.",
+    "notes": "All SHA-256 hashes verified at manifest creation. Operator must recompute and verify all hashes before, during, and after execution. Original LEF hash must remain F1C18877C27152BC81DCE3BFA76308F29C9FAA54047DE4AC5A3F7D160B4BBA31. Variant LEF hash must remain 222EFC715DC7095E603C15AAF3709CB616DC4BE658FCAAABCFD55C0CDBF9A9BE. D-014 patch hash must remain 34F8A15077E9842D327BDD17B0054113CCBED5308B15D8BE3BA95653DD5D0537. D-014 status: RECONSTRUCTED_NOT_ORIGINAL_OWNER_APPROVED. Manifest includes hashes of all generator files; operator must verify and update after execution."
+  }
+}

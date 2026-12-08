@@ -1,0 +1,182 @@
+{
+  "$schema": "http://json.schema.org/schema#",
+  "description": "Evidence manifest template for D-015 Experiment A V2 operator execution",
+  "type": "object",
+  "properties": {
+    "owner_approval_token": {
+      "type": "string",
+      "description": "Gate 2 owner approval token",
+      "example": "GATE2-D015-EXPA-v2-20261208-OWNER-001"
+    },
+    "request_id": {
+      "type": "string",
+      "description": "Gate 2 request ID",
+      "example": "GATE2-D015-EXPA-v2-20261208-001"
+    },
+    "decision_id": {
+      "type": "string",
+      "description": "Gate 2 decision ID",
+      "example": "D-015"
+    },
+    "experiment_id": {
+      "type": "string",
+      "description": "Experiment identifier",
+      "example": "D015_EXPERIMENT_A_V2"
+    },
+    "run_id": {
+      "type": "string",
+      "description": "Unique sandbox run identifier",
+      "example": "D015_EXP_A_V2_20261208T223000Z",
+      "null": true
+    },
+    "execution_status": {
+      "type": "string",
+      "description": "Execution status",
+      "enum": ["NOT_EXECUTED", "COMPLETED", "FAILED", "INVALID_RUN", "UNKNOWN"],
+      "default": "NOT_EXECUTED"
+    },
+    "result_classification": {
+      "type": "string",
+      "description": "Classification of experiment results",
+      "enum": ["DIAGNOSTIC_PASS", "DIAGNOSTIC_FAIL", "UNKNOWN", "INVALID_RUN"],
+      "default": "PENDING_OPERATOR_EXECUTION"
+    },
+    "start_time": {
+      "type": ["string", "null"],
+      "description": "ISO 8601 timestamp when OpenROAD execution started",
+      "format": "date-time",
+      "null": true
+    },
+    "end_time": {
+      "type": ["string", "null"],
+      "description": "ISO 8601 timestamp when OpenROAD execution ended (after pin_access)",
+      "format": "date-time",
+      "null": true
+    },
+    "openroad_version": {
+      "type": ["string", "null"],
+      "description": "OpenROAD binary version string",
+      "format": "text",
+      "null": true
+    },
+    "openroad_binary_sha256": {
+      "type": ["string", "null"],
+      "description": "SHA-256 hash of the openroad binary",
+      "format": "hex64",
+      "null": true
+    },
+    "input_hashes": {
+      "type": "object",
+      "description": "SHA-256 hashes of all input artifacts",
+      "properties": {
+        "original_lef_sha256": {
+          "type": ["string", "null"],
+          "format": "hex64",
+          "description": "Original sram_x4x4x1.lef hash"
+        },
+        "variant_lef_sha256": {
+          "type": ["string", "null"],
+          "format": "hex64",
+          "description": "Variant sram_x4x4x1_obs_restr.lef hash"
+        },
+        "d014_patch_sha256": {
+          "type": ["string", "null"],
+          "format": "hex64",
+          "description": "Reconstructed D-014 mirror.patch hash"
+        }
+      },
+      "required": ["original_lef_sha256", "variant_lef_sha256", "d014_patch_sha256"]
+    },
+    "output_hashes": {
+      "type": "object",
+      "description": "SHA-256 hashes of all output artifacts from sandbox execution",
+      "properties": {
+        "execution_transcript_sha256": {
+          "type": ["string", "null"],
+          "format": "hex64"
+        },
+        "exit_code_sha256": {
+          "type": ["string", "null"],
+          "format": "hex64"
+        },
+        "openroad_version_sha256": {
+          "type": ["string", "null"],
+          "format": "hex64"
+        },
+        "openroad_binary_sha256": {
+          "type": ["string", "null"],
+          "format": "hex64"
+        },
+        "n_aps_u_sram_clk_sha256": {
+          "type": ["string", "null"],
+          "format": "hex64"
+        },
+        "drt_0073_status_sha256": {
+          "type": ["string", "null"],
+          "format": "hex64"
+        },
+        "drt_0419_occurrences_sha256": {
+          "type": ["string", "null"],
+          "format": "hex64"
+        },
+        "all_artifacts_sha256": {
+          "type": ["string", "null"],
+          "format": "hex64",
+          "description": "SHA-256 of every file in sandbox_outputs/ recursive"
+        }
+      },
+      "required": ["all_artifacts_sha256"]
+    },
+    "n_aps_u_sram_clk": {
+      "type": ["integer", "null"],
+      "description": "Sparse access points count for u_sram/clk pin",
+      "minimum": 0,
+      "null": true
+    },
+    "drt_0073_status": {
+      "type": ["string", "null"],
+      "description": "DRT-0073 presence status from pin_access log",
+      "enum": ["PRESENT", "ABSENT"],
+      "null": true
+    },
+    "drt_0419_occurrences": {
+      "type": ["integer", "null"],
+      "description": "Count of DRT-0419 occurrences in pin_access log",
+      "minimum": 0,
+      "null": true
+    },
+    "d014_status": {
+      "type": "string",
+      "description": "D-014 patch provenance status",
+      "enum": ["ORIGINAL", "RECONSTRUCTED_NOT_ORIGINAL", "MISSING"],
+      "default": "RECONSTRUCTED_NOT_ORIGINAL_OWNER_APPROVED"
+    },
+    "d014_patch_sha256": {
+      "type": ["string", "null"],
+      "format": "hex64",
+      "description": "SHA-256 of the D-014 patch (reconstructed, owner-approved)"
+    },
+    "original_lef_unchanged": {
+      "type": "boolean",
+      "description": "Whether original LEF SHA-256 matches baseline F1C18877C27152BC81DCE3BFA76308F29C9FAA54047DE4AC5A3F7D160B4BBA31",
+      "default": true
+    },
+    "sandbox_isolation_verified": {
+      "type": "boolean",
+      "description": "Whether sandbox was verified isolated from production artifacts",
+      "default": true
+    },
+    "evidence_file_hashes": {
+      "type": "object",
+      "description": "SHA-256 hashes of individual evidence files",
+      "additionalProperties": {
+        "type": "string",
+        "format": "hex64"
+      },
+      "description": "Map of evidence filename to its SHA-256 hash. Keys are filenames relative to evidence/ directory. All values null at template creation.",
+      "null": true
+    }
+  },
+  "required": ["owner_approval_token", "request_id", "decision_id", "experiment_id", "execution_status"],
+  "additionalProperties": false
+}

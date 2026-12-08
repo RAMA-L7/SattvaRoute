@@ -1,0 +1,57 @@
+{
+  "classification_rules": {
+    "DIAGNOSTIC_PASS": {
+      "description": "n_aps >= 3 for u_sram/clk AND DRT-0073 absent from log",
+      "conditions": {
+        "n_aps_min": 3,
+        "n_aps_for": "u_sram/clk",
+        "drt_0073_status": "ABSENT"
+      },
+      "experimental_support": "H1 experimentally supported; OBS-restricted LEF variant successfully restores pin-access points",
+      "h1_status": "Supported under these conditions"
+    },
+    "DIAGNOSTIC_FAIL": {
+      "description": "n_aps == 0 for u_sram/clk AND DRT-0073 present in log",
+      "conditions": {
+        "n_aps_max": 0,
+        "n_aps_for": "u_sram/clk",
+        "drt_0073_status": "PRESENT"
+      },
+      "experimental_support": "H1 not supported by this experiment's OpenROAD result",
+      "h1_status": "Unconfirmed (but not refuted) for this technology/macro/configuration"
+    },
+    "UNKNOWN": {
+      "description": "Insufficient or ambiguous evidence to pass or fail the experiment",
+      "conditions": {
+        "n_aps_partial": ">= 1 but < 3, or not verifiable",
+        "drt_0073_status": "unclear or ambiguous",
+        "new_drt_errors": "e.g., DRT-0419 not previously observed",
+        "hash_mismatch": "not due to modification — could be version mismatch",
+        "timeout": "exceeded 30 min without completion",
+        "incomplete_evidence": "missing required artifacts or unverifiable logs"
+      },
+      "experimental_support": "Insufficient evidence to pass or fail the experiment; new experiment with fresh Gate 2 authorization may be required",
+      "h1_status": "Unconfirmed"
+    },
+    "INVALID_RUN": {
+      "description": "Experiment invalid from its foundation; evidence chain compromised",
+      "conditions": {
+        "hash_mismatch": "original LEF != F1C18877C27152BC81DCE3BFA76308F29C9FAA54047DE4AC5A3F7D160B4BBA31",
+        "variant_lef_mismatch": "variant LEF != 222EFC715DC7095E603C15AAF3709CB616DC4BE658FCAAABCFD55C0CDBF9A9BE",
+        "d014_patch_mismatch": "D-014 patch SHA-256 != 34F8A15077E9842D327BDD17B0054113CCBED5308B15D8BE3BA95653DD5D0537",
+        "missing_evidence": "required artifacts absent or truncated",
+        "unexpected_modification": "original LEF modified, production artifact altered, approval boundary violated",
+        "approval_violation": "reused experiment, extra experiment, retry without fresh authorization",
+        "failed_preflight": "any preflight check failed preventing OpenROAD execution"
+      },
+      "experimental_support": "N/A — experiment halted before foundation was established",
+      "h1_status": "N/A — experiment did not run"
+    },
+    "explicit_rules": {
+      "drt_0073_alone_not_success": "DRT-0073 absence alone is NOT success; must have n_aps >= 3 for u_sram/clk",
+      "single_use_approval": "This authorization is single-use and non-reusable; any retry requires a fresh owner authorization",
+      "no_openroad_before_preflight": "OpenROAD must not start if any preflight check fails",
+      "stop_after_pin_access": "OpenROAD must stop immediately after pin_access; no continuation to global_route, cts, route, or finish"
+    }
+  }
+}
